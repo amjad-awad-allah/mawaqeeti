@@ -11,14 +11,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.tv.material3.*
+import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.PrayerTime
 import com.example.lavalamp.LavaContainerMode
 import com.example.lavalamp.LavaLamp
+import androidx.compose.foundation.BorderStroke
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -50,7 +53,7 @@ fun TvHomeScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "مواقيتي",
+                        text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.displayLarge,
                         color = Color.White,
                         fontWeight = FontWeight.Black
@@ -64,12 +67,24 @@ fun TvHomeScreen(
                         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
                         colors = ClickableSurfaceDefaults.colors(
                             containerColor = Color.White.copy(alpha = 0.05f),
-                            focusedContainerColor = Color.White.copy(alpha = 0.2f)
+                            focusedContainerColor = Color(0xFF64FFDA),
+                            contentColor = Color.White,
+                            focusedContentColor = Color(0xFF03070C)
                         ),
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp))
+                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
+                        border = ClickableSurfaceDefaults.border(
+                            focusedBorder = Border(
+                                border = BorderStroke(2.dp, Color(0xFF64FFDA)),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        )
                     ) {
                         Box(modifier = Modifier.padding(12.dp)) {
-                            Text("الإعدادات ⚙️", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = stringResource(R.string.settings_title) + " ⚙️",
+                                color = LocalContentColor.current,
+                                style = MaterialTheme.typography.labelLarge
+                            )
                         }
                     }
 
@@ -81,12 +96,24 @@ fun TvHomeScreen(
                         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
                         colors = ClickableSurfaceDefaults.colors(
                             containerColor = Color(0xFF64FFDA).copy(alpha = 0.1f),
-                            focusedContainerColor = Color(0xFF64FFDA).copy(alpha = 0.3f)
+                            focusedContainerColor = Color(0xFF64FFDA),
+                            contentColor = Color.White,
+                            focusedContentColor = Color(0xFF03070C)
                         ),
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp))
+                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
+                        border = ClickableSurfaceDefaults.border(
+                            focusedBorder = Border(
+                                border = BorderStroke(2.dp, Color(0xFF64FFDA)),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        )
                     ) {
                         Box(modifier = Modifier.padding(12.dp)) {
-                            Text("مختبر الاختبار 🧪", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = stringResource(R.string.test_lab_title),
+                                color = LocalContentColor.current,
+                                style = MaterialTheme.typography.labelLarge
+                            )
                         }
                     }
                 }
@@ -94,18 +121,17 @@ fun TvHomeScreen(
                 Spacer(modifier = Modifier.height(24.dp))
                 
                 Surface(
-                    colors = ClickableSurfaceDefaults.colors(
+                    colors = SurfaceDefaults.colors(
                         containerColor = Color.White.copy(alpha = 0.1f)
                     ),
-                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
-                    onClick = {}
+                    shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
                         text = uiState.nextPrayer?.let {
                             val ctx = androidx.compose.ui.platform.LocalContext.current
                             val displayName = com.amjad.mawaqeeti.util.LocaleUtils.getPrayerDisplayName(ctx, it.key)
-                            "الصلاة القادمة: $displayName"
-                        } ?: "جاري التحميل...",
+                            stringResource(R.string.next_prayer_label, displayName)
+                        } ?: stringResource(R.string.loading),
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                         style = MaterialTheme.typography.headlineSmall,
                         color = Color.White
@@ -124,7 +150,7 @@ fun TvHomeScreen(
                 )
                 
                 Text(
-                    text = "متبقي على رفع الأذان",
+                    text = stringResource(R.string.time_left_to_adhan),
                     style = MaterialTheme.typography.headlineMedium,
                     color = Color.White.copy(alpha = 0.6f)
                 )
@@ -144,7 +170,7 @@ fun TvHomeScreen(
                 ) {
                     item {
                         Text(
-                            text = "صلوات اليوم",
+                            text = stringResource(R.string.today_prayers),
                             style = MaterialTheme.typography.titleLarge,
                             color = Color.White,
                             modifier = Modifier.padding(bottom = 8.dp)
@@ -166,16 +192,23 @@ fun TvHomeScreen(
 @Composable
 fun TvPrayerItem(prayer: PrayerTime, isNext: Boolean) {
     val backgroundColor = if (isNext) Color(0xFF64FFDA).copy(alpha = 0.2f) else Color.White.copy(alpha = 0.05f)
-    val borderColor = if (isNext) Color(0xFF64FFDA) else Color.Transparent
 
     Surface(
         onClick = {},
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = backgroundColor,
-            focusedContainerColor = Color.White.copy(alpha = 0.2f)
+            focusedContainerColor = Color(0xFF64FFDA),
+            contentColor = Color.White,
+            focusedContentColor = Color(0xFF03070C)
         ),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
+        border = ClickableSurfaceDefaults.border(
+            focusedBorder = Border(
+                border = BorderStroke(2.dp, Color(0xFF64FFDA)),
+                shape = RoundedCornerShape(16.dp)
+            )
+        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -192,20 +225,20 @@ fun TvPrayerItem(prayer: PrayerTime, isNext: Boolean) {
                         prayer.key
                     ),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = Color.White,
+                    color = LocalContentColor.current,
                     fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal
                 )
                 Text(
                     text = prayer.time,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.6f)
+                    color = LocalContentColor.current.copy(alpha = 0.6f)
                 )
             }
             
             if (prayer.isPrayed) {
                 Text("✅", fontSize = 24.sp)
             } else if (isNext) {
-                Text("🌙", fontSize = 24.sp, color = Color(0xFF64FFDA))
+                Text("🌙", fontSize = 24.sp, color = if (LocalContentColor.current == Color(0xFF03070C)) Color(0xFF03070C) else Color(0xFF64FFDA))
             }
         }
     }

@@ -82,7 +82,7 @@ fun HomeScreen(
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent),
                     title = {
                         Text(
-                            "مواقيتي",
+                            stringResource(R.string.app_name),
                             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = Color.White
                         )

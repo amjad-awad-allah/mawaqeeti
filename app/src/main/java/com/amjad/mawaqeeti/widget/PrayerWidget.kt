@@ -44,6 +44,8 @@ class PrayerWidget : GlanceAppWidget() {
     
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val dataStore = DataStoreManager(context)
+        val langCode = dataStore.languageCode.first()
+        val localizedContext = com.amjad.mawaqeeti.util.LocaleUtils.applyLanguage(context, langCode)
         provideContent {
             val prayerTimesJson = dataStore.prayerTimesJson.collectAsState(initial = "").value ?: ""
             val prayerStates = dataStore.prayerStates.collectAsState(initial = emptyMap()).value
@@ -54,7 +56,7 @@ class PrayerWidget : GlanceAppWidget() {
             val isPending = prefs[IS_P_PENDING] ?: false
             
             WidgetContent(
-                context, 
+                localizedContext, 
                 prayerTimesJson, prayerStates, nextDayFajr, 
                 isLoading, isPending
             )
@@ -88,18 +90,18 @@ class PrayerWidget : GlanceAppWidget() {
                 activePrayer = PrayerCalculator.findActivePrayer(prayerList)
                 
                 val prayerTime = LocalTime.parse(next.time, DateTimeFormatter.ofPattern("HH:mm"))
-                    var nextPrayerDateTime = java.time.LocalDateTime.now()
-                        .withHour(prayerTime.hour)
-                        .withMinute(prayerTime.minute)
-                        .withSecond(0)
-                    
-                    if (isNextDay) { // Tomorrow
-                        nextPrayerDateTime = nextPrayerDateTime.plusDays(1)
-                    }
-                    
-                    val duration = Duration.between(java.time.LocalDateTime.now(), nextPrayerDateTime)
-                    targetTimeMillis = SystemClock.elapsedRealtime() + duration.toMillis()
-                } catch (e: Exception) { }
+                var nextPrayerDateTime = java.time.LocalDateTime.now()
+                    .withHour(prayerTime.hour)
+                    .withMinute(prayerTime.minute)
+                    .withSecond(0)
+                
+                if (isNextDay) { // Tomorrow
+                    nextPrayerDateTime = nextPrayerDateTime.plusDays(1)
+                }
+                
+                val duration = Duration.between(java.time.LocalDateTime.now(), nextPrayerDateTime)
+                targetTimeMillis = SystemClock.elapsedRealtime() + duration.toMillis()
+            } catch (e: Exception) { }
         }
 
         val isPrayed = activePrayer?.isPrayed ?: false
@@ -113,7 +115,7 @@ class PrayerWidget : GlanceAppWidget() {
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .cornerRadius(32.dp)
+                .cornerRadius(16.dp)
                 .background(ImageProvider(R.drawable.bg))
                 .clickable(actionRunCallback<RefreshActionCallback>())
         ) {
@@ -121,7 +123,7 @@ class PrayerWidget : GlanceAppWidget() {
                 modifier = GlanceModifier
                     .fillMaxSize()
                     .background(glassBg)
-                    .padding(12.dp), // Reduced from 16.dp
+                    .padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalAlignment = Alignment.Vertical.CenterVertically
             ) {
@@ -129,10 +131,10 @@ class PrayerWidget : GlanceAppWidget() {
                     text = nextPrayer?.let {
                         com.amjad.mawaqeeti.util.LocaleUtils.getPrayerDisplayName(context, it.key)
                     } ?: "---",
-                    style = TextStyle(color = ColorProvider(auraGreen), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    style = TextStyle(color = ColorProvider(auraGreen), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 )
 
-                Spacer(modifier = GlanceModifier.height(4.dp)) // Reduced from 12.dp
+                Spacer(modifier = GlanceModifier.height(4.dp))
 
                 // LIVE CHRONOMETER (The Countdown)
                 if (targetTimeMillis > SystemClock.elapsedRealtime()) {
@@ -148,33 +150,33 @@ class PrayerWidget : GlanceAppWidget() {
                 } else {
                     Text(
                         text = "00:00:00",
-                        style = TextStyle(color = ColorProvider(white), fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                        style = TextStyle(color = ColorProvider(white), fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     )
                 }
 
-                Spacer(modifier = GlanceModifier.height(4.dp)) // Reduced from 16.dp
+                Spacer(modifier = GlanceModifier.height(4.dp))
 
                 // Done Button
                 if (canShowButton) {
                     Button(
-                        text = if (isPending) "جاري..." else "أديت الصلاة ✅",
+                        text = if (isPending) context.getString(R.string.loading_widget) else context.getString(R.string.prayed_button),
                         onClick = actionRunCallback<PrayedActionCallback>(),
                         colors = ButtonDefaults.buttonColors(
                             backgroundColor = ColorProvider(auraGreen),
                             contentColor = ColorProvider(ComposeColor(0xFF0D1B2A))
                         ),
-                        modifier = GlanceModifier.height(50.dp).fillMaxWidth().cornerRadius(16.dp)
+                        modifier = GlanceModifier.height(36.dp).fillMaxWidth().cornerRadius(12.dp)
                     )
                 } else if (isPrayed) {
                     Text(
-                        text = "تقبل الله منك 🤲",
-                        style = TextStyle(color = ColorProvider(auraGreen), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        text = context.getString(R.string.praised_widget),
+                        style = TextStyle(color = ColorProvider(auraGreen), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     )
                 }
 
                 if (isLoading) {
-                    Spacer(modifier = GlanceModifier.height(8.dp))
-                    CircularProgressIndicator(modifier = GlanceModifier.size(14.dp), color = ColorProvider(white))
+                    Spacer(modifier = GlanceModifier.height(6.dp))
+                    CircularProgressIndicator(modifier = GlanceModifier.size(12.dp), color = ColorProvider(white))
                 }
             }
         }

@@ -8,11 +8,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.*
 import com.amjad.mawaqeeti.R
+import com.amjad.mawaqeeti.util.LocaleUtils
 import com.example.lavalamp.LavaContainerMode
 import com.example.lavalamp.LavaLamp
 
@@ -63,13 +65,13 @@ fun TvAdhanScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "حان الآن موعد أذان",
+                text = stringResource(R.string.adhan_time_now),
                 style = MaterialTheme.typography.headlineLarge,
                 color = Color.White.copy(alpha = 0.8f)
             )
             
             Text(
-                text = prayerName,
+                text = LocaleUtils.getPrayerDisplayName(context, prayerName),
                 style = MaterialTheme.typography.displayLarge.copy(
                     fontSize = 150.sp,
                     fontWeight = FontWeight.Black
@@ -84,15 +86,17 @@ fun TvAdhanScreen(
                 modifier = Modifier.padding(16.dp),
                 colors = ButtonDefaults.colors(
                     containerColor = Color.White.copy(alpha = 0.1f),
-                    focusedContainerColor = Color.White.copy(alpha = 0.3f)
+                    focusedContainerColor = Color(0xFF64FFDA),
+                    contentColor = Color.White,
+                    focusedContentColor = Color(0xFF03070C)
                 ),
                 shape = ButtonDefaults.shape(androidx.compose.foundation.shape.CircleShape)
             ) {
                 Text(
-                    text = "إغلاق التنبيه",
+                    text = stringResource(R.string.close_alert),
                     modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = Color.White
+                    color = LocalContentColor.current
                 )
             }
         }

@@ -16,6 +16,7 @@ import androidx.core.app.NotificationCompat
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.ui.MainActivity
+import com.amjad.mawaqeeti.util.LocaleUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -58,9 +59,10 @@ class AlarmReceiver : BroadcastReceiver() {
                 val dataStore = DataStoreManager(context)
                 val soundEnabled        = dataStore.adhanEnabled.first()
                 val notificationEnabled = dataStore.notificationsEnabled.first()
+                val langCode            = dataStore.languageCode.first()
 
                 if (notificationEnabled) {
-                    showNotification(context, prayerKey, minutesBefore, soundEnabled)
+                    showNotification(context, prayerKey, minutesBefore, soundEnabled, langCode)
                 }
             } finally {
                 // ALWAYS release WakeLock — even if an exception is thrown above
@@ -75,32 +77,36 @@ class AlarmReceiver : BroadcastReceiver() {
         context: Context,
         prayerKey: String,
         minutesBefore: Int,
-        soundEnabled: Boolean
+        soundEnabled: Boolean,
+        langCode: String
     ) {
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        // Apply language to create a localized context for loading string resources
+        val localizedContext = LocaleUtils.applyLanguage(context, langCode)
 
         // Resolve sound URI and channel info based on alert phase
         val (soundUri, channelId, channelName) = when (minutesBefore) {
             60, 30 -> Triple(
                 Uri.parse("android.resource://${context.packageName}/raw/bill"),
                 "prayer_alerts_bill_v3",
-                "تنبيهات (ساعة/نصف ساعة)"
+                localizedContext.getString(R.string.channel_hour_half)
             )
             15 -> Triple(
                 Uri.parse("android.resource://${context.packageName}/raw/notime"),
                 "prayer_alerts_notime_v3",
-                "تنبيهات (15 دقيقة)"
+                localizedContext.getString(R.string.channel_15_mins)
             )
             0 -> Triple(
                 Uri.parse("android.resource://${context.packageName}/raw/athan"),
                 "prayer_alerts_athan_full_v3",
-                "تنبيه الأذان (الكامل)"
+                localizedContext.getString(R.string.channel_adhan_full)
             )
             else -> Triple(
                 RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
                 "prayer_alerts_default_v3",
-                "تنبيهات الأذان"
+                localizedContext.getString(R.string.channel_default)
             )
         }
 
@@ -108,7 +114,6 @@ class AlarmReceiver : BroadcastReceiver() {
 
         // Android 8+ notification channels cache their sound at creation time.
         // The only way to update the sound is to delete the channel and recreate it.
-        // This ensures the correct sound plays when the user toggles the adhan setting.
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             notificationManager.deleteNotificationChannel(channelId)
 
@@ -118,7 +123,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 .build()
 
             val channel = NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "قناة تنبيهات مواقيت الصلاة"
+                description = localizedContext.getString(R.string.channel_desc)
                 enableLights(true)
                 setLightColor(android.graphics.Color.GREEN)
                 enableVibration(true)
@@ -145,8 +150,8 @@ class AlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Resolve localized prayer name for notification text using system resources
-        val localizedName = getPrayerLocalizedName(context, prayerKey)
+        // Resolve localized prayer name for notification text using localized resources
+        val localizedName = LocaleUtils.getPrayerDisplayName(localizedContext, prayerKey)
 
         val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
         val isTV = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
@@ -154,12 +159,12 @@ class AlarmReceiver : BroadcastReceiver() {
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(context.applicationInfo.icon)
             .setContentTitle(
-                if (minutesBefore == 0) "حان الآن وقت أذان $localizedName"
-                else "تنبيه اقتراب صلاة $localizedName"
+                if (minutesBefore == 0) localizedContext.getString(R.string.notif_title_now, localizedName)
+                else localizedContext.getString(R.string.notif_title_upcoming, localizedName)
             )
             .setContentText(
-                if (minutesBefore == 0) "رفع الله قدرك في الدارين"
-                else "بقي $minutesBefore دقيقة على الأذان"
+                if (minutesBefore == 0) localizedContext.getString(R.string.notif_desc_now)
+                else localizedContext.getString(R.string.notif_desc_upcoming, minutesBefore)
             )
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -185,21 +190,6 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         notificationManager.notify(generateRequestCode(prayerKey, minutesBefore), builder.build())
-    }
-
-    /**
-     * Returns an Arabic display name for the prayer key.
-     * Notification text is always shown in Arabic (system language may differ).
-     */
-    private fun getPrayerLocalizedName(context: Context, prayerKey: String): String {
-        return when (prayerKey) {
-            "Fajr"    -> "الفجر"
-            "Dhuhr"   -> "الظهر"
-            "Asr"     -> "العصر"
-            "Maghrib" -> "المغرب"
-            "Isha"    -> "العشاء"
-            else      -> prayerKey
-        }
     }
 
     /**

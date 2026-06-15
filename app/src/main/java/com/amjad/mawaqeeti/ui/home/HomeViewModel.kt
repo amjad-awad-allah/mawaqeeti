@@ -120,7 +120,11 @@ class HomeViewModel @Inject constructor(
             if (isPrayed) {
                 // Cancel pending alarms for this prayer — no longer needed
                 scheduler.cancelAlarmsForPrayer(prayerKey)
-                _eventFlow.emit(HomeEvent.ShowSnackbar("🤲 تقبل الله منك صلاة $prayerKey"))
+                val langCode = dataStore.languageCode.first()
+                val localizedContext = com.amjad.mawaqeeti.util.LocaleUtils.applyLanguage(context, langCode)
+                val localizedPrayerName = com.amjad.mawaqeeti.util.LocaleUtils.getPrayerDisplayName(localizedContext, prayerKey)
+                val message = localizedContext.getString(com.amjad.mawaqeeti.R.string.prayer_accepted, localizedPrayerName)
+                _eventFlow.emit(HomeEvent.ShowSnackbar(message))
             } else {
                 // Un-marking a prayer: reschedule its alarms
                 val updatedPrayers = uiState.value.prayers.map {

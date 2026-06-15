@@ -58,4 +58,30 @@
     <!-- Toast messages -->
     <string name="alarm_scheduled">Alarm scheduled: %1$s</string>
     <string name="test_alarm_scheduled">Test scheduled: %1$s in %2$d seconds</string>
+
+    <!-- Additional Localization Strings -->
+    <string name="test_lab_title">Test Lab 🧪</string>
+    <string name="time_left_to_adhan">Time left to Adhan</string>
+    <string name="today_prayers">Today\'s Prayers</string>
+    <string name="minutes_format">%1$s%2$d m</string>
+    <string name="prayer_accepted">May Allah accept your %1$s prayer 🤲</string>
+
+    <!-- Permission Dialog -->
+    <string name="permission_dialog_title">Automatic Alert Permission 🕌</string>
+    <string name="permission_dialog_desc">To allow the app to play the Adhan and show prayer times automatically, even while using other apps, we need you to grant the \"Display over other apps\" permission.\n\nThis ensures you never miss a prayer, by the will of Allah.</string>
+    <string name="permission_dialog_confirm">Go to Settings ✅</string>
+    <string name="permission_dialog_dismiss">Not now</string>
+
+    <!-- Notification Channels & Messages -->
+    <string name="channel_hour_half">Reminders (1 hour/30 mins)</string>
+    <string name="channel_15_mins">Reminders (15 minutes)</string>
+    <string name="channel_adhan_full">Adhan Alert (Full)</string>
+    <string name="channel_default">Adhan Reminders</string>
+    <string name="channel_desc">Notification channel for prayer times alerts</string>
+    <string name="notif_title_now">It is now time for %1$s Adhan</string>
+    <string name="notif_title_upcoming">Reminder: %1$s is approaching</string>
+    <string name="notif_desc_now">May Allah reward you</string>
+    <string name="notif_desc_upcoming">%1$d minutes remaining until Adhan</string>
+    <string name="adhan_time_now">It is now time for the Adhan of</string>
+    <string name="close_alert">Dismiss Alert</string>
 </resources>

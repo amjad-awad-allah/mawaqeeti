@@ -15,6 +15,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.util.LocaleUtils
 import kotlinx.coroutines.flow.first
@@ -28,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -108,14 +110,14 @@ class MainActivity : ComponentActivity() {
             onDismissRequest = onDismiss,
             title = {
                 Text(
-                    "تصريح التنبيه التلقائي 🕌",
+                    stringResource(R.string.permission_dialog_title),
                     color = Color(0xFF64FFDA),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    "لكي يتمكن التطبيق من رفع الأذان وعرض المواقيت تلقائياً حتى أثناء استخدامك لتطبيقات أخرى، نحتاج منك السماح بـ 'الظهور فوق التطبيقات'. \n\nهذا يضمن عدم تفويت أي صلاة بإذن الله.",
+                    stringResource(R.string.permission_dialog_desc),
                     color = Color.White.copy(alpha = 0.8f),
                     lineHeight = 24.sp
                 )
@@ -125,12 +127,12 @@ class MainActivity : ComponentActivity() {
                     onClick = onConfirm,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF64FFDA))
                 ) {
-                    Text("اذهب للإعدادات ✅", color = Color(0xFF0D1B2A))
+                    Text(stringResource(R.string.permission_dialog_confirm), color = Color(0xFF0D1B2A))
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDismiss) {
-                    Text("ليس الآن", color = Color.White.copy(alpha = 0.5f))
+                    Text(stringResource(R.string.permission_dialog_dismiss), color = Color.White.copy(alpha = 0.5f))
                 }
             },
             containerColor = Color(0xFF0D1B2A),

@@ -306,7 +306,7 @@ fun OffsetItem(label: String, value: Int, onUpdate: (Int) -> Unit) {
             ) { Icon(Icons.Default.Remove, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
             
             Text(
-                text = "${if (value >= 0) "+" else ""}$value د",
+                text = stringResource(R.string.minutes_format, if (value >= 0) "+" else "", value),
                 modifier = Modifier.padding(horizontal = 16.dp),
                 color = if (value != 0) Color(0xFF64FFDA) else Color.White,
                 fontWeight = FontWeight.Bold
