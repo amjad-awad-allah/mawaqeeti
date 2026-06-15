@@ -78,13 +78,8 @@ class PrayerWidget : GlanceAppWidget() {
             try {
                 val gson = Gson()
                 val timings = gson.fromJson(prayerTimesJson, Timings::class.java)
-                val prayerList = listOf(
-                    PrayerTime("الفجر", timings.Fajr, (prayerStates["Fajr"] ?: false)),
-                    PrayerTime("الظهر", timings.Dhuhr, (prayerStates["Dhuhr"] ?: false)),
-                    PrayerTime("العصر", timings.Asr, (prayerStates["Asr"] ?: false)),
-                    PrayerTime("المغرب", timings.Maghrib, (prayerStates["Maghrib"] ?: false)),
-                    PrayerTime("العشاء", timings.Isha, (prayerStates["Isha"] ?: false))
-                )
+                // Use PrayerMapper — English keys, no duplicated Arabic lists
+                val prayerList = com.amjad.mawaqeeti.util.PrayerMapper.build(timings, states = prayerStates)
                 val result = PrayerCalculator.findNextPrayer(prayerList, nextDayFajr)
                 val next = result.first
                 val isNextDay = result.second
@@ -131,7 +126,9 @@ class PrayerWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.Vertical.CenterVertically
             ) {
                 Text(
-                    text = nextPrayer?.name ?: "---",
+                    text = nextPrayer?.let {
+                        com.amjad.mawaqeeti.util.LocaleUtils.getPrayerDisplayName(context, it.key)
+                    } ?: "---",
                     style = TextStyle(color = ColorProvider(auraGreen), fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 )
 
@@ -203,18 +200,12 @@ class PrayedActionCallback : ActionCallback {
         if (json != null) {
             val timings = Gson().fromJson(json, Timings::class.java)
             val states = dataStore.prayerStates.first()
-            val prayerList = listOf(
-                PrayerTime("الفجر", timings.Fajr, (states["Fajr"] ?: false)),
-                PrayerTime("الظهر", timings.Dhuhr, (states["Dhuhr"] ?: false)),
-                PrayerTime("العصر", timings.Asr, (states["Asr"] ?: false)),
-                PrayerTime("المغرب", timings.Maghrib, (states["Maghrib"] ?: false)),
-                PrayerTime("العشاء", timings.Isha, (states["Isha"] ?: false))
-            )
+            // Use PrayerMapper — English keys, no duplicated Arabic lists
+            val prayerList = com.amjad.mawaqeeti.util.PrayerMapper.build(timings, states = states)
             PrayerCalculator.findActivePrayer(prayerList)?.let { active ->
-                val englishName = when(active.name) {
-                    "الفجر" -> "Fajr" "الظهر" -> "Dhuhr" "العصر" -> "Asr" "المغرب" -> "Maghrib" "العشاء" -> "Isha" else -> active.name
-                }
-                dataStore.setPrayerPrayed(englishName, true)
+                // active.key is already the English key ("Fajr", "Dhuhr", etc.)
+                // No reverse Arabic→English mapping needed
+                dataStore.setPrayerPrayed(active.key, true)
             }
         }
         updateAppWidgetState(context, glanceId) { it[PrayerWidget.IS_P_PENDING] = false }

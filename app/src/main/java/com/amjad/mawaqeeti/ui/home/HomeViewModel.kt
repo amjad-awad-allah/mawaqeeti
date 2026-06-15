@@ -7,6 +7,7 @@ import com.amjad.mawaqeeti.data.model.PrayerTime
 import com.amjad.mawaqeeti.data.model.Timings
 import com.amjad.mawaqeeti.notification.NotificationScheduler
 import com.amjad.mawaqeeti.util.PrayerCalculator
+import com.amjad.mawaqeeti.util.PrayerMapper
 import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
@@ -42,12 +43,16 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun observeData() {
+        // Streak fields removed — feature deleted.
+        // Alarms are NOT rescheduled here. Scheduling happens only on:
+        //   • App launch (SplashViewModel)
+        //   • Device boot (BootReceiver)
+        // Rescheduling on every DataStore change was causing alarm duplication
+        // and battery drain, especially in Doze mode.
         combine(
             dataStore.prayerTimesJson,
             dataStore.prayerStates,
             dataStore.nextDayFajrTime,
-            dataStore.currentStreak,
-            dataStore.bestStreak,
             dataStore.lavaPerformanceMode,
             dataStore.fajrOffset,
             dataStore.dhuhrOffset,
@@ -55,54 +60,34 @@ class HomeViewModel @Inject constructor(
             dataStore.maghribOffset,
             dataStore.ishaOffset
         ) { args ->
-            val json = args[0] as String?
-            val states = args[1] as Map<*, *>
+            val json     = args[0] as String?
+            val states   = @Suppress("UNCHECKED_CAST") (args[1] as Map<String, Boolean>)
             val nextFajr = args[2] as String?
-            val currentStreak = args[3] as Int
-            val bestStreak = args[4] as Int
-            val lavaMode = args[5] as String
-            
-            val fOff = args[6] as Int
-            val dOff = args[7] as Int
-            val aOff = args[8] as Int
-            val mOff = args[9] as Int
-            val iOff = args[10] as Int
+            val lavaMode = args[3] as String
+
+            val offsets = PrayerMapper.buildOffsets(
+                fajr    = args[4] as Int,
+                dhuhr   = args[5] as Int,
+                asr     = args[6] as Int,
+                maghrib = args[7] as Int,
+                isha    = args[8] as Int
+            )
 
             if (json != null) {
-                val timings: Timings = gson.fromJson(json, Timings::class.java)
-                val prayerList = listOf(
-                    PrayerTime("الفجر", PrayerCalculator.applyOffsets(timings.Fajr, fOff),
-                        (states["Fajr"] ?: false) as Boolean
-                    ),
-                    PrayerTime("الظهر", PrayerCalculator.applyOffsets(timings.Dhuhr, dOff),
-                        (states["Dhuhr"] ?: false) as Boolean
-                    ),
-                    PrayerTime("العصر", PrayerCalculator.applyOffsets(timings.Asr, aOff),
-                        (states["Asr"] ?: false) as Boolean
-                    ),
-                    PrayerTime("المغرب", PrayerCalculator.applyOffsets(timings.Maghrib, mOff),
-                        (states["Maghrib"] ?: false) as Boolean
-                    ),
-                    PrayerTime("العشاء", PrayerCalculator.applyOffsets(timings.Isha, iOff),
-                        (states["Isha"] ?: false) as Boolean
-                    )
-                )
-                
-                val (next, isNextDay) = PrayerCalculator.findNextPrayer(prayerList, nextFajr)
-                val progress = PrayerCalculator.getProgress(states)
-                
-                // Automatically schedule alarms whenever data is updated/loaded
-                scheduler.scheduleAlarmsForPrayers(prayerList)
+                val timings    = gson.fromJson(json, Timings::class.java)
+                // PrayerMapper is the single source of truth for prayer list construction
+                val prayerList = PrayerMapper.build(timings, offsets, states)
 
-                _uiState.update { 
+                val (next, isNextDay) = PrayerCalculator.findNextPrayer(prayerList, nextFajr)
+                val progress          = PrayerCalculator.getProgress(states)
+
+                _uiState.update {
                     it.copy(
-                        prayers = prayerList,
-                        nextPrayer = next,
-                        isNextDay = isNextDay,
+                        prayers      = prayerList,
+                        nextPrayer   = next,
+                        isNextDay    = isNextDay,
                         progressCount = progress,
-                        streak = currentStreak,
-                        bestStreak = bestStreak,
-                        lavaMode = lavaMode
+                        lavaMode     = lavaMode
                     )
                 }
             }
@@ -122,46 +107,33 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun togglePrayer(prayerName: String, isPrayed: Boolean) {
+    fun togglePrayer(prayerKey: String, isPrayed: Boolean) {
         viewModelScope.launch {
-            val englishName = when(prayerName) {
-                "الفجر" -> "Fajr"
-                "الظهر" -> "Dhuhr"
-                "العصر" -> "Asr"
-                "المغرب" -> "Maghrib"
-                "العشاء" -> "Isha"
-                else -> prayerName
-            }
-            dataStore.setPrayerPrayed(englishName, isPrayed)
-            
-            // Critical: Ensure the widget and local logic use the NEW state
-            val updatedPrayers = uiState.value.prayers.map { 
-                if (it.name == prayerName) it.copy(isPrayed = isPrayed) else it 
-            }
-            
-            // Priority update for widget
-            val manager = GlanceAppWidgetManager(context)
+            // prayerKey is already the stable English key (Fajr, Dhuhr, etc.)
+            dataStore.setPrayerPrayed(prayerKey, isPrayed)
+
+            // Update the widget immediately to reflect the new prayed state
+            val manager  = GlanceAppWidgetManager(context)
             val glanceIds = manager.getGlanceIds(PrayerWidget::class.java)
-            glanceIds.forEach { id ->
-                PrayerWidget().update(context, id)
-            }
-            
+            glanceIds.forEach { id -> PrayerWidget().update(context, id) }
+
             if (isPrayed) {
-                scheduler.cancelAlarmsForPrayer(englishName)
-                _eventFlow.emit(HomeEvent.ShowSnackbar("🤲 تقبل الله منك صلاة $prayerName"))
+                // Cancel pending alarms for this prayer — no longer needed
+                scheduler.cancelAlarmsForPrayer(prayerKey)
+                _eventFlow.emit(HomeEvent.ShowSnackbar("🤲 تقبل الله منك صلاة $prayerKey"))
             } else {
-                // Reschedule alarms using the updated list
+                // Un-marking a prayer: reschedule its alarms
+                val updatedPrayers = uiState.value.prayers.map {
+                    if (it.key == prayerKey) it.copy(isPrayed = false) else it
+                }
                 scheduler.scheduleAlarmsForPrayers(updatedPrayers)
             }
-            
-            // Check if all prayed
-            val currentStates = uiState.value.prayers.associate { it.name to it.isPrayed }.toMutableMap()
-            currentStates[prayerName] = isPrayed
-            if (currentStates.values.all { it }) {
-                _uiState.update { it.copy(showCompletionOverlay = true) }
-            } else {
-                _uiState.update { it.copy(showCompletionOverlay = false) }
-            }
+
+            // Show completion overlay when all 5 prayers are marked
+            val allPrayed = uiState.value.prayers
+                .map { if (it.key == prayerKey) isPrayed else it.isPrayed }
+                .all { it }
+            _uiState.update { it.copy(showCompletionOverlay = allPrayed) }
         }
     }
 
@@ -176,8 +148,7 @@ data class HomeUiState(
     val isNextDay: Boolean = false,
     val timeLeft: String = "00:00:00",
     val progressCount: Int = 0,
-    val streak: Int = 0,
-    val bestStreak: Int = 0,
+    // streak and bestStreak removed — feature deleted
     val lavaMode: String = "BALANCED",
     val showCompletionOverlay: Boolean = false
 )

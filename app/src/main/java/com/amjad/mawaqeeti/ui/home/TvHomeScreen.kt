@@ -101,7 +101,11 @@ fun TvHomeScreen(
                     onClick = {}
                 ) {
                     Text(
-                        text = uiState.nextPrayer?.let { "الصلاة القادمة: ${it.name}" } ?: "جاري التحميل...",
+                        text = uiState.nextPrayer?.let {
+                            val ctx = androidx.compose.ui.platform.LocalContext.current
+                            val displayName = com.amjad.mawaqeeti.util.LocaleUtils.getPrayerDisplayName(ctx, it.key)
+                            "الصلاة القادمة: $displayName"
+                        } ?: "جاري التحميل...",
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                         style = MaterialTheme.typography.headlineSmall,
                         color = Color.White
@@ -149,7 +153,7 @@ fun TvHomeScreen(
                     items(uiState.prayers) { prayer ->
                         TvPrayerItem(
                             prayer = prayer,
-                            isNext = uiState.nextPrayer?.name == prayer.name
+                            isNext = uiState.nextPrayer?.key == prayer.key
                         )
                     }
                 }
@@ -183,7 +187,10 @@ fun TvPrayerItem(prayer: PrayerTime, isNext: Boolean) {
         ) {
             Column {
                 Text(
-                    text = prayer.name,
+                    text = com.amjad.mawaqeeti.util.LocaleUtils.getPrayerDisplayName(
+                        androidx.compose.ui.platform.LocalContext.current,
+                        prayer.key
+                    ),
                     style = MaterialTheme.typography.headlineSmall,
                     color = Color.White,
                     fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal

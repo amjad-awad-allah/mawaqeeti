@@ -59,40 +59,40 @@ fun TestScreen(onBack: () -> Unit) {
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SmallTestButton("Athan", Modifier.weight(1f)) { triggerTestAlarm(context, "الفجر", 0) }
-                SmallTestButton("Past (-1h)", Modifier.weight(1f)) { triggerTestAlarm(context, "الظهر", 0, System.currentTimeMillis() - 3600000) }
-                SmallTestButton("Recent (-2m)", Modifier.weight(1f)) { triggerTestAlarm(context, "العصر", 0, System.currentTimeMillis() - 120000) }
+                SmallTestButton("Athan", Modifier.weight(1f)) { triggerTestAlarm(context, "Fajr", 0) }
+                SmallTestButton("Past (-1h)", Modifier.weight(1f)) { triggerTestAlarm(context, "Dhuhr", 0, System.currentTimeMillis() - 3600000) }
+                SmallTestButton("Recent (-2m)", Modifier.weight(1f)) { triggerTestAlarm(context, "Asr", 0, System.currentTimeMillis() - 120000) }
             }
 
             Divider(color = Color.White.copy(alpha = 0.1f))
 
             TestSection(
-                title = "2. اختبار الجدولة (بعد 10 ثوانٍ)",
+                title = "٢. اختبار الجدولة (بعد 10 ثوانِ)",
                 description = "اضغط ثم أغلق التطبيق/الشاشة فوراً لتجربة الوصول"
             )
 
             TestButton(
                 text = "جدولة أذان (Athan) بعد 10ث",
                 icon = Icons.Default.Timer,
-                onClick = { scheduleTestAlarm(context, "المغرب", 0, 10) }
+                onClick = { scheduleTestAlarm(context, "Maghrib", 0, 10) }
             )
 
             TestButton(
                 text = "جدولة تنبيه 15د (NoTime) بعد 10ث",
                 icon = Icons.Default.Timer,
-                onClick = { scheduleTestAlarm(context, "العشاء", 15, 10) }
+                onClick = { scheduleTestAlarm(context, "Isha", 15, 10) }
             )
 
             TestButton(
                 text = "جدولة أذان كامل بعد 9 دقائق",
                 icon = Icons.Default.Timer,
-                onClick = { scheduleTestAlarm(context, "الظهر", 0, 540) }
+                onClick = { scheduleTestAlarm(context, "Dhuhr", 0, 540) }
             )
 
             TestButton(
                 text = "جدولة تنبيه ساعة (Bill) بعد 10ث",
                 icon = Icons.Default.Timer,
-                onClick = { scheduleTestAlarm(context, "الفجر", 60, 10) }
+                onClick = { scheduleTestAlarm(context, "Fajr", 60, 10) }
             )
 
             Divider(color = Color.White.copy(alpha = 0.1f), modifier = Modifier.padding(vertical = 8.dp))
@@ -141,23 +141,23 @@ fun SmallTestButton(text: String, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
-private fun triggerTestAlarm(context: Context, prayerName: String, minutesBefore: Int, scheduledTime: Long = System.currentTimeMillis()) {
+private fun triggerTestAlarm(context: Context, prayerKey: String, minutesBefore: Int, scheduledTime: Long = System.currentTimeMillis()) {
     val intent = Intent(context, AlarmReceiver::class.java).apply {
-        putExtra("PRAYER_NAME", prayerName)
+        putExtra("PRAYER_KEY", prayerKey)  // English key — must match AlarmReceiver
         putExtra("MINUTES_BEFORE", minutesBefore)
         putExtra("SCHEDULED_TIME", scheduledTime)
     }
     context.sendBroadcast(intent)
 }
 
-private fun scheduleTestAlarm(context: Context, prayerName: String, minutesBefore: Int, secondsDelayed: Int) {
+private fun scheduleTestAlarm(context: Context, prayerKey: String, minutesBefore: Int, secondsDelayed: Int) {
     val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     val intent = Intent(context, AlarmReceiver::class.java).apply {
-        putExtra("PRAYER_NAME", prayerName)
+        putExtra("PRAYER_KEY", prayerKey)  // English key — must match AlarmReceiver
         putExtra("MINUTES_BEFORE", minutesBefore)
     }
 
-    val requestCode = prayerName.hashCode() + minutesBefore
+    val requestCode = prayerKey.hashCode() + minutesBefore
     val pendingIntent = PendingIntent.getBroadcast(
         context,
         requestCode,
@@ -166,7 +166,7 @@ private fun scheduleTestAlarm(context: Context, prayerName: String, minutesBefor
     )
 
     val triggerAt = System.currentTimeMillis() + (secondsDelayed * 1000)
-    android.util.Log.d("Mawaqeeti", "Scheduling test for $prayerName in $secondsDelayed seconds at $triggerAt with code $requestCode")
+    android.util.Log.d("Mawaqeeti", "Scheduling test for $prayerKey in $secondsDelayed seconds at $triggerAt with code $requestCode")
 
     alarmManager.setExactAndAllowWhileIdle(
         AlarmManager.RTC_WAKEUP,
@@ -174,5 +174,5 @@ private fun scheduleTestAlarm(context: Context, prayerName: String, minutesBefor
         pendingIntent
     )
 
-    android.widget.Toast.makeText(context, "تم جدولة اختبار: $prayerName بعد $secondsDelayed ث", android.widget.Toast.LENGTH_SHORT).show()
+    android.widget.Toast.makeText(context, "تم جدولة اختبار: $prayerKey بعد $secondsDelayed ث", android.widget.Toast.LENGTH_SHORT).show()
 }

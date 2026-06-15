@@ -53,8 +53,10 @@ data class GregorianMonth(
 )
 
 // Domain Model
+// `key` = stable English identifier used in ALL business logic (Fajr, Dhuhr, Asr, Maghrib, Isha)
+// UI layer translates `key` → localized name via LocaleUtils.getPrayerDisplayName()
 data class PrayerTime(
-    val name: String,
-    val time: String, // HH:mm
+    val key: String,       // Stable English key: "Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"
+    val time: String,      // HH:mm format
     val isPrayed: Boolean = false
 )

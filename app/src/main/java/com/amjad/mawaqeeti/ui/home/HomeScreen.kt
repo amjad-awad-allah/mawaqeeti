@@ -137,12 +137,12 @@ fun HomeScreen(
                 uiState.prayers.forEach { prayer ->
                     val displayName = LocaleUtils.getPrayerDisplayName(
                         context = androidx.compose.ui.platform.LocalContext.current,
-                        englishKey = LocaleUtils.getEnglishKey(prayer.name)
+                        englishKey = prayer.key
                     )
                     ModernLiquidPrayerItem(
-                        prayer = prayer.copy(name = displayName),
-                        isNext = uiState.nextPrayer?.name == prayer.name,
-                        onPrayed = { viewModel.togglePrayer(prayer.name, !prayer.isPrayed) }
+                        prayer = prayer.copy(key = displayName),
+                        isNext = uiState.nextPrayer?.key == prayer.key,
+                        onPrayed = { viewModel.togglePrayer(prayer.key, !prayer.isPrayed) }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
@@ -194,9 +194,9 @@ fun LiquidCountdownCard(uiState: HomeUiState) {
             ) {
                 Text(
                     text = uiState.nextPrayer?.let {
-                        // Get the localized display name for the next prayer
+                        // Translate English key → localized display name in UI layer only
                         val ctx = androidx.compose.ui.platform.LocalContext.current
-                        val displayName = LocaleUtils.getPrayerDisplayName(ctx, LocaleUtils.getEnglishKey(it.name))
+                        val displayName = LocaleUtils.getPrayerDisplayName(ctx, it.key)
                         stringResource(R.string.next_prayer_label, displayName)
                     } ?: stringResource(R.string.loading),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -256,13 +256,13 @@ fun ModernLiquidPrayerItem(prayer: PrayerTime, isNext: Boolean, onPrayed: () -> 
                         if (prayer.isPrayed) {
                             Icon(Icons.Default.Done, null, tint = Color(0xFF64FFDA), modifier = Modifier.size(20.dp))
                         } else {
-                            Text(prayer.name.take(1), color = accentColor, fontWeight = FontWeight.Bold)
+                            Text(prayer.key.take(1), color = accentColor, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
                 Spacer(Modifier.width(16.dp))
                 Column {
-                    Text(prayer.name, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal)
+                    Text(prayer.key, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal)
                     Text(prayer.time, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f))
                 }
             }

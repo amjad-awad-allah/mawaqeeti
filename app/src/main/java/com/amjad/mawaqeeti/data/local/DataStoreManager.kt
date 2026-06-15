@@ -30,9 +30,7 @@ class DataStoreManager @Inject constructor(
         val MAGHRIB_PRAYED = booleanPreferencesKey("maghribPrayed")
         val ISHA_PRAYED = booleanPreferencesKey("ishaPrayed")
         
-        val CURRENT_STREAK = intPreferencesKey("currentStreak")
-        val BEST_STREAK = intPreferencesKey("bestStreak")
-        val LAST_COMPLETED_DAY = stringPreferencesKey("lastCompletedDay")
+        // Streak keys intentionally removed — feature deleted
         
         val LAVA_PERFORMANCE_MODE = stringPreferencesKey("lavaPerformanceMode")
         
@@ -70,9 +68,7 @@ class DataStoreManager @Inject constructor(
         )
     }
 
-    val currentStreak: Flow<Int> = context.dataStore.data.map { it[CURRENT_STREAK] ?: 0 }
-    val bestStreak: Flow<Int> = context.dataStore.data.map { it[BEST_STREAK] ?: 0 }
-    val lastCompletedDay: Flow<String?> = context.dataStore.data.map { it[LAST_COMPLETED_DAY] }
+    // Streak flows intentionally removed — feature deleted
     val lavaPerformanceMode: Flow<String> = context.dataStore.data.map { it[LAVA_PERFORMANCE_MODE] ?: "BALANCED" }
 
     val fajrOffset: Flow<Int> = context.dataStore.data.map { it[FAJR_OFFSET] ?: 0 }
@@ -125,13 +121,7 @@ class DataStoreManager @Inject constructor(
         }
     }
 
-    suspend fun updateStreak(current: Int, best: Int, lastDay: String) {
-        context.dataStore.edit { prefs ->
-            prefs[CURRENT_STREAK] = current
-            prefs[BEST_STREAK] = best
-            prefs[LAST_COMPLETED_DAY] = lastDay
-        }
-    }
+    // updateStreak() intentionally removed — streak feature deleted
 
     suspend fun setLavaMode(mode: String) {
         context.dataStore.edit { prefs ->

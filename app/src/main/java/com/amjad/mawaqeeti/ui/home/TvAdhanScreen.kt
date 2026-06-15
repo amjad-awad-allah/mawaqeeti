@@ -41,6 +41,14 @@ fun TvAdhanScreen(
         }
     }
 
+    // Auto-close the adhan screen after 5 minutes.
+    // This prevents the TV from staying on the adhan screen indefinitely
+    // when no user is present to dismiss it manually.
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(5 * 60 * 1000L)
+        onClose()
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF03070C))) {
         // High intensity lava lamp for adhan
         LavaLamp(

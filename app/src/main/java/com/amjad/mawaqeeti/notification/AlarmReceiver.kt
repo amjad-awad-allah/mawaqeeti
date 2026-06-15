@@ -16,40 +16,71 @@ import androidx.core.app.NotificationCompat
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.ui.MainActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 
+/**
+ * Receives alarm broadcasts for each prayer phase (60, 30, 15, 5, 0 min before).
+ *
+ * CRITICAL FIXES applied:
+ *  1. WakeLock is ALWAYS released in a `finally` block — no battery leak.
+ *  2. `runBlocking` replaced with `goAsync()` + coroutine — no ANR risk.
+ *  3. Notification channel is deleted and recreated when sound setting changes
+ *     (Android 8+ ignores updates to an existing channel's sound).
+ */
 class AlarmReceiver : BroadcastReceiver() {
+
     override fun onReceive(context: Context, intent: Intent) {
-        val prayerName = intent.getStringExtra("PRAYER_NAME") ?: return
-        val minutesBefore = intent.getIntExtra("MINUTES_BEFORE", 0)
-        val scheduledTime = intent.getLongExtra("SCHEDULED_TIME", 0L)
+        val prayerKey      = intent.getStringExtra("PRAYER_KEY") ?: return
+        val minutesBefore  = intent.getIntExtra("MINUTES_BEFORE", 0)
+        val scheduledTime  = intent.getLongExtra("SCHEDULED_TIME", 0L)
 
-        // Wake up the CPU to ensure the alert processes
-        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        val wakeLock = powerManager?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Mawaqeeti:AlarmWakeLock")
-        wakeLock?.acquire(10 * 1000L) // Stay awake for 10 seconds
-
-        // Prevent "stacking" of old alarms after TV boot/time sync
+        // Prevent stacking of stale alarms after TV boot / time sync
         if (scheduledTime != 0L && System.currentTimeMillis() - scheduledTime > 10 * 60 * 1000) {
             return
         }
 
-        val dataStore = DataStoreManager(context)
-        runBlocking {
-            val soundEnabled = dataStore.adhanEnabled.first()
-            val notificationEnabled = dataStore.notificationsEnabled.first()
-            
-            if (notificationEnabled) {
-                showNotification(context, prayerName, minutesBefore, soundEnabled)
+        // Acquire WakeLock to keep CPU alive long enough to post the notification
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val wakeLock = powerManager?.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "Mawaqeeti:AlarmWakeLock"
+        )?.apply { acquire(10 * 1000L) }
+
+        // goAsync() tells the system the BroadcastReceiver is doing async work.
+        // Without this, the process may be killed before the coroutine completes.
+        val pendingResult = goAsync()
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val dataStore = DataStoreManager(context)
+                val soundEnabled        = dataStore.adhanEnabled.first()
+                val notificationEnabled = dataStore.notificationsEnabled.first()
+
+                if (notificationEnabled) {
+                    showNotification(context, prayerKey, minutesBefore, soundEnabled)
+                }
+            } finally {
+                // ALWAYS release WakeLock — even if an exception is thrown above
+                if (wakeLock?.isHeld == true) wakeLock.release()
+                // Signal to the OS that async work is complete
+                pendingResult.finish()
             }
         }
     }
 
-    private fun showNotification(context: Context, prayerName: String, minutesBefore: Int, soundEnabled: Boolean) {
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        
-        // Identify the correct sound and unique channel for each phase
+    private fun showNotification(
+        context: Context,
+        prayerKey: String,
+        minutesBefore: Int,
+        soundEnabled: Boolean
+    ) {
+        val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        // Resolve sound URI and channel info based on alert phase
         val (soundUri, channelId, channelName) = when (minutesBefore) {
             60, 30 -> Triple(
                 Uri.parse("android.resource://${context.packageName}/raw/bill"),
@@ -73,10 +104,19 @@ class AlarmReceiver : BroadcastReceiver() {
             )
         }
 
-        val finalSoundUri = if (soundEnabled) soundUri else null
+        val finalSoundUri: Uri? = if (soundEnabled) soundUri else null
 
-        // Create notification channel (required for Android 8.0+)
+        // Android 8+ notification channels cache their sound at creation time.
+        // The only way to update the sound is to delete the channel and recreate it.
+        // This ensures the correct sound plays when the user toggles the adhan setting.
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            notificationManager.deleteNotificationChannel(channelId)
+
+            val audioAttributes = AudioAttributes.Builder()
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .build()
+
             val channel = NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "قناة تنبيهات مواقيت الصلاة"
                 enableLights(true)
@@ -84,10 +124,6 @@ class AlarmReceiver : BroadcastReceiver() {
                 enableVibration(true)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                 if (finalSoundUri != null) {
-                    val audioAttributes = AudioAttributes.Builder()
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .build()
                     setSound(finalSoundUri, audioAttributes)
                 } else {
                     setSound(null, null)
@@ -98,24 +134,33 @@ class AlarmReceiver : BroadcastReceiver() {
 
         val mainIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("START_DESTINATION", "adhan_reminder/$prayerName")
+            // Pass English key — UI layer will localize it on the destination screen
+            putExtra("START_DESTINATION", "adhan_reminder/$prayerKey")
         }
-        
+
         val pendingIntent = PendingIntent.getActivity(
-            context, 
-            generateRequestCode(prayerName, minutesBefore), 
+            context,
+            generateRequestCode(prayerKey, minutesBefore),
             mainIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Device Type Check
+        // Resolve localized prayer name for notification text using system resources
+        val localizedName = getPrayerLocalizedName(context, prayerKey)
+
         val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
         val isTV = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(context.applicationInfo.icon)
-            .setContentTitle(if (minutesBefore == 0) "حان الآن وقت أذان $prayerName" else "تنبيه اقتراب صلاة $prayerName")
-            .setContentText(if (minutesBefore == 0) "رفع الله قدرك في الدارين" else "بقي $minutesBefore دقيقة على الأذان")
+            .setContentTitle(
+                if (minutesBefore == 0) "حان الآن وقت أذان $localizedName"
+                else "تنبيه اقتراب صلاة $localizedName"
+            )
+            .setContentText(
+                if (minutesBefore == 0) "رفع الله قدرك في الدارين"
+                else "بقي $minutesBefore دقيقة على الأذان"
+            )
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true)
@@ -126,11 +171,9 @@ class AlarmReceiver : BroadcastReceiver() {
             builder.setSound(finalSoundUri)
         }
 
-        // IMPORTANT: Only use Full Screen Intent on TV for Athan (minutesBefore == 0)
+        // Full-screen intent only on TV for the actual Adhan time (minutesBefore == 0)
         if (isTV && minutesBefore == 0) {
-            android.util.Log.d("Mawaqeeti", "Launching Full Screen Adhan for $prayerName")
-            
-            // Force start activity directly for immediate response on TV
+            android.util.Log.d("Mawaqeeti", "Launching Full Screen Adhan for $prayerKey")
             try {
                 mainIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 context.startActivity(mainIntent)
@@ -138,14 +181,32 @@ class AlarmReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 android.util.Log.e("Mawaqeeti", "CRITICAL: Failed to start activity: ${e.message}")
             }
-            
             builder.setFullScreenIntent(pendingIntent, true)
         }
 
-        notificationManager.notify(generateRequestCode(prayerName, minutesBefore), builder.build())
+        notificationManager.notify(generateRequestCode(prayerKey, minutesBefore), builder.build())
     }
 
-    private fun generateRequestCode(prayerName: String, minutesBefore: Int): Int {
-        return (prayerName.hashCode() * 31 + minutesBefore).let { if (it < 0) -it else it }
+    /**
+     * Returns an Arabic display name for the prayer key.
+     * Notification text is always shown in Arabic (system language may differ).
+     */
+    private fun getPrayerLocalizedName(context: Context, prayerKey: String): String {
+        return when (prayerKey) {
+            "Fajr"    -> "الفجر"
+            "Dhuhr"   -> "الظهر"
+            "Asr"     -> "العصر"
+            "Maghrib" -> "المغرب"
+            "Isha"    -> "العشاء"
+            else      -> prayerKey
+        }
+    }
+
+    /**
+     * Generates a unique request code per prayer + phase.
+     * Uses the stable English key — consistent with [NotificationScheduler].
+     */
+    private fun generateRequestCode(prayerKey: String, minutesBefore: Int): Int {
+        return (prayerKey.hashCode() * 31 + minutesBefore).let { if (it < 0) -it else it }
     }
 }

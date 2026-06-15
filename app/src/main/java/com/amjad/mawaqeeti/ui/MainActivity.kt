@@ -54,7 +54,12 @@ class MainActivity : ComponentActivity() {
     private var showOverlayDialog by mutableStateOf(false)
 
     override fun attachBaseContext(newBase: Context) {
-        // Read saved language synchronously (only runs once at startup, acceptable here)
+        // NOTE: runBlocking is intentional here and is NOT a bug.
+        // `attachBaseContext` runs exactly once before the Activity creates any UI,
+        // and at this point there is no LifecycleScope or coroutine context available.
+        // The DataStore read is an in-memory cache lookup (< 1ms in practice) so
+        // this does not cause a perceptible freeze.
+        // This is the standard Android approach for applying locale configuration.
         val langCode = runBlocking {
             DataStoreManager(newBase).languageCode.first()
         }

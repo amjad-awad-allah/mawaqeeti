@@ -6,37 +6,31 @@ import android.content.Context
 import android.content.Intent
 import com.amjad.mawaqeeti.data.model.PrayerTime
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.first
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.*
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Schedules and cancels per-prayer alarms using [AlarmManager.setExactAndAllowWhileIdle]
+ * to ensure alarms fire reliably even when the device is in Doze mode.
+ *
+ * All prayer identification uses the stable English [PrayerTime.key] — never
+ * a localized Arabic name. This ensures [generateRequestCode] is consistent
+ * across scheduling and cancellation regardless of the app's language setting.
+ */
 @Singleton
 class NotificationScheduler @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    suspend fun scheduleAllCurrentAlarms(dataStore: com.amjad.mawaqeeti.data.local.DataStoreManager, gson: com.google.gson.Gson) {
-        val json = dataStore.prayerTimesJson.first()
-        val states = dataStore.prayerStates.first()
-        if (json != null) {
-            val timings = gson.fromJson(json, com.amjad.mawaqeeti.data.model.Timings::class.java)
-            val prayerList = listOf(
-                PrayerTime("الفجر", timings.Fajr, (states["Fajr"] ?: false)),
-                PrayerTime("الظهر", timings.Dhuhr, (states["Dhuhr"] ?: false)),
-                PrayerTime("العصر", timings.Asr, (states["Asr"] ?: false)),
-                PrayerTime("المغرب", timings.Maghrib, (states["Maghrib"] ?: false)),
-                PrayerTime("العشاء", timings.Isha, (states["Isha"] ?: false))
-            )
-            scheduleAlarmsForPrayers(prayerList)
-        }
-    }
-
+    /**
+     * Schedules multi-phase alarms for each prayer that has not yet been prayed.
+     * Called only on device boot or explicit refresh (NOT on every DataStore change).
+     */
     fun scheduleAlarmsForPrayers(prayers: List<PrayerTime>) {
         prayers.forEach { prayer ->
             if (!prayer.isPrayed) {
@@ -47,49 +41,53 @@ class NotificationScheduler @Inject constructor(
 
     private fun scheduleMultiPhaseAlarms(prayer: PrayerTime) {
         val prayerTime = LocalTime.parse(prayer.time, DateTimeFormatter.ofPattern("HH:mm"))
-        
-        // Phases: 60, 30, 15, 5, 0
+
+        // Alert phases in minutes before the prayer time
         val phases = listOf(60, 30, 15, 5, 0)
-        
+
         phases.forEach { minutesBefore ->
-            val nowTime = LocalTime.now()
+            val nowTime    = LocalTime.now()
             val targetTime = prayerTime.minusMinutes(minutesBefore.toLong())
-            
-            // Determine if it should be scheduled today or tomorrow
+
+            // Schedule today if time hasn't passed; otherwise schedule for tomorrow
             val scheduleDateTime = if (targetTime.isAfter(nowTime)) {
                 LocalDateTime.now().with(targetTime)
             } else {
                 LocalDateTime.now().plusDays(1).with(targetTime)
             }
-            
-            scheduleAlarm(prayer.name, scheduleDateTime, minutesBefore)
+
+            scheduleAlarm(prayer.key, scheduleDateTime, minutesBefore)
         }
     }
 
-    private fun scheduleAlarm(prayerName: String, dateTime: LocalDateTime, minutesBefore: Int) {
+    private fun scheduleAlarm(prayerKey: String, dateTime: LocalDateTime, minutesBefore: Int) {
         val triggerAt = dateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        
+
         val intent = Intent(context, AlarmReceiver::class.java).apply {
-            putExtra("PRAYER_NAME", prayerName)
+            // Use English key as the primary identifier — AlarmReceiver reads PRAYER_KEY
+            putExtra("PRAYER_KEY", prayerKey)
             putExtra("MINUTES_BEFORE", minutesBefore)
             putExtra("SCHEDULED_TIME", triggerAt)
         }
 
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            generateRequestCode(prayerName, minutesBefore),
+            generateRequestCode(prayerKey, minutesBefore),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         try {
+            // setExactAndAllowWhileIdle is required for Doze mode compatibility.
+            // This is the correct API for prayer-time alarms which must fire on time.
             alarmManager.setExactAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
                 triggerAt,
                 pendingIntent
             )
         } catch (e: SecurityException) {
-            // Fallback for missing exact alarm permission on Android 14+
+            // Fallback for devices where exact alarm permission was not granted
+            android.util.Log.w("Mawaqeeti", "Exact alarm permission denied, using inexact fallback: ${e.message}")
             alarmManager.setAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
                 triggerAt,
@@ -98,12 +96,16 @@ class NotificationScheduler @Inject constructor(
         }
     }
 
-    fun cancelAlarmsForPrayer(prayerName: String) {
+    /**
+     * Cancels all scheduled alarm phases for a given prayer.
+     * Uses the stable English [prayerKey] to match codes set in [scheduleAlarm].
+     */
+    fun cancelAlarmsForPrayer(prayerKey: String) {
         listOf(60, 30, 15, 5, 0).forEach { minutesBefore ->
             val intent = Intent(context, AlarmReceiver::class.java)
             val pendingIntent = PendingIntent.getBroadcast(
                 context,
-                generateRequestCode(prayerName, minutesBefore),
+                generateRequestCode(prayerKey, minutesBefore),
                 intent,
                 PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
             )
@@ -114,8 +116,11 @@ class NotificationScheduler @Inject constructor(
         }
     }
 
-    private fun generateRequestCode(prayerName: String, minutesBefore: Int): Int {
-        // Unique enough for the 5 prayers and their phases
-        return (prayerName.hashCode() * 31 + minutesBefore).let { if (it < 0) -it else it }
+    /**
+     * Generates a unique, deterministic request code for a prayer+phase combination.
+     * Stability depends on using the English [prayerKey] — never a localized name.
+     */
+    private fun generateRequestCode(prayerKey: String, minutesBefore: Int): Int {
+        return (prayerKey.hashCode() * 31 + minutesBefore).let { if (it < 0) -it else it }
     }
 }
