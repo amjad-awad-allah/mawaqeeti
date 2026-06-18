@@ -37,6 +37,7 @@ import com.example.lavalamp.LavaMode
 fun HomeScreen(
     onSettingsClick: () -> Unit,
     onTestClick: () -> Unit,
+    onDashboardClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -88,6 +89,15 @@ fun HomeScreen(
                         )
                     },
                     actions = {
+                        IconButton(
+                            onClick = onDashboardClick,
+                            modifier = Modifier.background(Color.White.copy(alpha = 0.05f), CircleShape)
+                        ) {
+                            Icon(Icons.Default.Tv, "Dashboard", tint = Color.White)
+                        }
+                        
+                        Spacer(modifier = Modifier.width(8.dp))
+
                         IconButton(
                             onClick = onTestClick,
                             modifier = Modifier.background(Color.White.copy(alpha = 0.05f), CircleShape)

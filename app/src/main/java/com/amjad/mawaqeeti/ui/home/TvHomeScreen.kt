@@ -28,6 +28,7 @@ import androidx.compose.foundation.BorderStroke
 fun TvHomeScreen(
     onSettingsClick: () -> Unit,
     onTestClick: () -> Unit,
+    onDashboardClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -61,6 +62,35 @@ fun TvHomeScreen(
                     
                     Spacer(modifier = Modifier.width(32.dp))
                     
+                    // Dashboard Button for TV
+                    Surface(
+                        onClick = onDashboardClick,
+                        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
+                        colors = ClickableSurfaceDefaults.colors(
+                            containerColor = Color(0xFF64FFDA).copy(alpha = 0.1f),
+                            focusedContainerColor = Color(0xFF64FFDA),
+                            contentColor = Color.White,
+                            focusedContentColor = Color(0xFF03070C)
+                        ),
+                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
+                        border = ClickableSurfaceDefaults.border(
+                            focusedBorder = Border(
+                                border = BorderStroke(2.dp, Color(0xFF64FFDA)),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        )
+                    ) {
+                        Box(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = stringResource(R.string.dashboard_button),
+                                color = LocalContentColor.current,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(16.dp))
+
                     // Settings Button for TV
                     Surface(
                         onClick = onSettingsClick,

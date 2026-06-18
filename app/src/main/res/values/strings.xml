@@ -84,4 +84,21 @@
     <string name="notif_desc_upcoming">%1$d minutes remaining until Adhan</string>
     <string name="adhan_time_now">It is now time for the Adhan of</string>
     <string name="close_alert">Dismiss Alert</string>
+    
+    <!-- Location Auto-detect & Autocomplete -->
+    <string name="get_current_location">Get Current Location</string>
+    <string name="detecting_location">Detecting Location…</string>
+    <string name="location_success">Location set to %1$s, %2$s successfully!</string>
+    <string name="location_error">Failed to detect location: %1$s</string>
+    <string name="location_permission_denied">Location permission denied</string>
+    <string name="search_city_placeholder">Type city to search…</string>
+    
+    <!-- Dashboard / Screensaver -->
+    <string name="dashboard_title">Prayer Dashboard</string>
+    <string name="dashboard_button">Prayer Dashboard 📺</string>
+    <string name="bg_mode_label">Background Mode: %1$s</string>
+    <string name="bg_mode_dynamic">Dynamic (Time of Day)</string>
+    <string name="bg_mode_lavalamp">Lava Lamp</string>
+    <string name="dashboard_hint">Tap anywhere to show controls</string>
+    <string name="close_dashboard">Close Dashboard</string>
 </resources>

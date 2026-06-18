@@ -84,4 +84,21 @@
     <string name="notif_desc_upcoming">بقي %1$d دقيقة على الأذان</string>
     <string name="adhan_time_now">حان الآن موعد أذان</string>
     <string name="close_alert">إغلاق التنبيه</string>
+    
+    <!-- Location Auto-detect & Autocomplete -->
+    <string name="get_current_location">تحديد موقعي الحالي</string>
+    <string name="detecting_location">جاري تحديد الموقع الجغرافي…</string>
+    <string name="location_success">تم تحديد الموقع: %1$s، %2$s بنجاح!</string>
+    <string name="location_error">فشل تحديد الموقع: %1$s</string>
+    <string name="location_permission_denied">تم رفض إذن الوصول للموقع الجغرافي</string>
+    <string name="search_city_placeholder">اكتب اسم المدينة للبحث…</string>
+    
+    <!-- Dashboard / Screensaver -->
+    <string name="dashboard_title">لوحة عرض الصلاة</string>
+    <string name="dashboard_button">شاشة العرض الدائم 📺</string>
+    <string name="bg_mode_label">نمط الخلفية: %1$s</string>
+    <string name="bg_mode_dynamic">تفاعلي (حسب وقت الصلاة)</string>
+    <string name="bg_mode_lavalamp">مصباح اللافا (Lava Lamp)</string>
+    <string name="dashboard_hint">انقر في أي مكان لإظهار أدوات التحكم</string>
+    <string name="close_dashboard">إغلاق لوحة العرض</string>
 </resources>

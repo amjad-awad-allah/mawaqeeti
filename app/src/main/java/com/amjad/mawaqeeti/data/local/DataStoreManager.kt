@@ -56,7 +56,9 @@ class DataStoreManager @Inject constructor(
 
     val notificationsEnabled: Flow<Boolean> = context.dataStore.data.map { it[NOTIFICATIONS_ENABLED] ?: true }
     val adhanEnabled: Flow<Boolean> = context.dataStore.data.map { it[ADHAN_ENABLED] ?: true }
-    val languageCode: Flow<String> = context.dataStore.data.map { it[LANGUAGE_CODE] ?: "en" }
+    val languageCode: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[LANGUAGE_CODE] ?: if (java.util.Locale.getDefault().language.startsWith("ar")) "ar" else "en"
+    }
 
     val prayerStates: Flow<Map<String, Boolean>> = context.dataStore.data.map { prefs ->
         mapOf(

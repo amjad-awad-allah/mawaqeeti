@@ -42,6 +42,7 @@ import com.amjad.mawaqeeti.ui.settings.SettingsScreen
 import com.amjad.mawaqeeti.ui.splash.SplashScreen
 import com.amjad.mawaqeeti.ui.theme.ThemeMawaqeeti
 import com.amjad.mawaqeeti.ui.test.TestScreen
+import com.amjad.mawaqeeti.ui.dashboard.DashboardScreen
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -200,6 +201,9 @@ fun MawaqeetiNavigation(isTV: Boolean, startDestination: String = "splash") {
                     },
                     onTestClick = {
                         navController.navigate("test_screen")
+                    },
+                    onDashboardClick = {
+                        navController.navigate("dashboard")
                     }
                 )
             } else {
@@ -209,6 +213,9 @@ fun MawaqeetiNavigation(isTV: Boolean, startDestination: String = "splash") {
                     },
                     onTestClick = {
                         navController.navigate("test_screen")
+                    },
+                    onDashboardClick = {
+                        navController.navigate("dashboard")
                     }
                 )
             }
@@ -218,6 +225,9 @@ fun MawaqeetiNavigation(isTV: Boolean, startDestination: String = "splash") {
         }
         composable("test_screen") {
             TestScreen(onBack = { navController.popBackStack() })
+        }
+        composable("dashboard") {
+            DashboardScreen(onBack = { navController.popBackStack() })
         }
         composable("adhan_reminder/{prayerName}") { backStackEntry ->
             val prayerName = backStackEntry.arguments?.getString("prayerName") ?: ""
