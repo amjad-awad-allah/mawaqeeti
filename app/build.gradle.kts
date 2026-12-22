@@ -33,6 +33,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // java.time needs API 26; desugaring makes it work on Android 7 TVs too
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -40,7 +42,15 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
@@ -66,6 +76,9 @@ dependencies {
     // Glance (Widget)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
+
+    // Audio focus for the adhan
+    implementation(libs.androidx.media)
 
     // WorkManager
     implementation(libs.work.runtime.ktx)

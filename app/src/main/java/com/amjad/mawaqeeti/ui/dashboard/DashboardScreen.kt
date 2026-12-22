@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -35,9 +36,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.PrayerTime
 import com.amjad.mawaqeeti.ui.home.HomeViewModel
+import com.amjad.mawaqeeti.ui.components.*
 import com.amjad.mawaqeeti.util.LocaleUtils
-import com.example.lavalamp.LavaContainerMode
-import com.example.lavalamp.LavaLamp
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.chrono.HijrahDate
@@ -91,9 +91,11 @@ fun DashboardScreen(
 
     // Toggle controls visibility on screen tap
     var showControls by remember { mutableStateOf(false) }
-    LaunchedEffect(showControls) {
+    // Every key press or tap restarts the wait, so the controls do not vanish while in use
+    var interactions by remember { mutableIntStateOf(0) }
+    LaunchedEffect(showControls, interactions) {
         if (showControls) {
-            delay(5000) // Keep visible for 5s
+            delay(8000)
             showControls = false
         }
     }
@@ -124,15 +126,17 @@ fun DashboardScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(backgroundBrush)
-            .clickable { showControls = !showControls }
+            .onPreviewKeyEvent { interactions++; false }
+            // Not focusable while the controls are open: the remote then belongs to them
+            .then(if (showControls) Modifier else Modifier.initialFocus())
+            .clickable(remember { MutableInteractionSource() }, indication = null, enabled = !showControls) {
+                showControls = true
+            }
     ) {
         // Show Lavalamp if mode is selected
         if (bgMode == "LAVALAMP") {
-            LavaLamp(
-                containerMode = LavaContainerMode.AMBIENT_BACKGROUND,
-                modifier = Modifier.fillMaxSize().alpha(0.35f),
-                speed = 0.3f
-            )
+            // Chosen here on purpose, so battery saver mode does not replace it
+            AppBackground("BALANCED", speed = 0.3f, alpha = 0.35f)
         }
 
         // Main Content
@@ -278,6 +282,8 @@ fun DashboardScreen(
             }
         }
 
+        TimesNoticeView(uiState, Modifier.align(Alignment.TopCenter).padding(top = 16.dp))
+
         // Tapping hint
         AnimatedVisibility(
             visible = !showControls,
@@ -317,89 +323,16 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val backInteraction = remember { MutableInteractionSource() }
-                        val backFocused by backInteraction.collectIsFocusedAsState()
-                        IconButton(
-                            onClick = onBack,
-                            interactionSource = backInteraction,
-                            modifier = Modifier
-                                .border(
-                                    width = if (backFocused) 2.dp else 0.dp,
-                                    color = if (backFocused) Color(0xFF64FFDA) else Color.Transparent,
-                                    shape = CircleShape
-                                )
-                                .background(
-                                    color = if (backFocused) Color.White.copy(alpha = 0.1f) else Color.Transparent,
-                                    shape = CircleShape
-                                )
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White)
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.bg_mode_label,
-                                    when (bgMode) {
-                                        "DYNAMIC" -> stringResource(R.string.bg_mode_dynamic)
-                                        "LAVALAMP" -> stringResource(R.string.bg_mode_lavalamp)
-                                        else -> "Dark"
-                                    }
-                                ),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF64FFDA)
-                            )
-                            
-                            val paletteInteraction = remember { MutableInteractionSource() }
-                            val paletteFocused by paletteInteraction.collectIsFocusedAsState()
-                            IconButton(
-                                onClick = {
-                                    bgMode = when (bgMode) {
-                                        "DYNAMIC" -> "LAVALAMP"
-                                        "LAVALAMP" -> "DARK"
-                                        else -> "DYNAMIC"
-                                    }
-                                },
-                                interactionSource = paletteInteraction,
-                                modifier = Modifier
-                                    .border(
-                                        width = if (paletteFocused) 2.dp else 0.dp,
-                                        color = if (paletteFocused) Color(0xFF64FFDA) else Color.Transparent,
-                                        shape = CircleShape
-                                    )
-                                    .background(
-                                        color = if (paletteFocused) Color.White.copy(alpha = 0.1f) else Color.Transparent,
-                                        shape = CircleShape
-                                    )
-                            ) {
-                                Icon(Icons.Default.Palette, null, tint = Color.White)
-                            }
-                        }
-
-                        val closeInteraction = remember { MutableInteractionSource() }
-                        val closeFocused by closeInteraction.collectIsFocusedAsState()
-                        TextButton(
-                            onClick = onBack,
-                            interactionSource = closeInteraction,
-                            modifier = Modifier
-                                .border(
-                                    width = if (closeFocused) 2.dp else 0.dp,
-                                    color = if (closeFocused) Color(0xFF64FFDA) else Color.Transparent,
-                                    shape = RoundedCornerShape(12.dp)
-                                )
-                                .background(
-                                    color = if (closeFocused) Color.White.copy(alpha = 0.1f) else Color.Transparent,
-                                    shape = RoundedCornerShape(12.dp)
-                                )
-                        ) {
-                            Icon(Icons.Default.Close, null, tint = Color.White)
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.close_dashboard), color = Color.White)
-                        }
+                        IconAction(
+                            Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack,
+                            Modifier.initialFocus()
+                        )
+                        TextAction(
+                            backgroundLabel(bgMode),
+                            { interactions++; bgMode = nextBackground(bgMode) },
+                            icon = Icons.Default.Palette
+                        )
+                        TextAction(stringResource(R.string.close_dashboard), onBack, icon = Icons.Default.Close)
                     }
                 } else {
                     // Mobile Portrait Stacked/Compact Controls
@@ -414,65 +347,45 @@ fun DashboardScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            IconButton(onClick = onBack) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White)
-                            }
+                            IconAction(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
                             Text(
                                 text = stringResource(R.string.dashboard_title),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
                                 color = Color.White
                             )
-                            IconButton(onClick = onBack) {
-                                Icon(Icons.Default.Close, null, tint = Color.White)
-                            }
+                            IconAction(Icons.Default.Close, stringResource(R.string.close_dashboard), onBack)
                         }
 
-                        // Compact Selector Bar
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White.copy(alpha = 0.08f))
-                                .clickable {
-                                    bgMode = when (bgMode) {
-                                        "DYNAMIC" -> "LAVALAMP"
-                                        "LAVALAMP" -> "DARK"
-                                        else -> "DYNAMIC"
-                                    }
-                                }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Palette, null, tint = Color(0xFF64FFDA), modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(
-                                        R.string.bg_mode_label,
-                                        when (bgMode) {
-                                            "DYNAMIC" -> stringResource(R.string.bg_mode_dynamic)
-                                            "LAVALAMP" -> stringResource(R.string.bg_mode_lavalamp)
-                                            else -> "Dark"
-                                        }
-                                    ),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color.White
-                                )
-                            }
-                            Text(
-                                text = "🔄",
-                                fontSize = 13.sp
-                            )
-                        }
+                        ActionRow(
+                            backgroundLabel(bgMode),
+                            { interactions++; bgMode = nextBackground(bgMode) },
+                            leading = { Icon(Icons.Default.Palette, null) }
+                        )
                     }
                 }
             }
         }
     }
 }
+
+private fun nextBackground(mode: String) = when (mode) {
+    "DYNAMIC" -> "LAVALAMP"
+    "LAVALAMP" -> "DARK"
+    else -> "DYNAMIC"
+}
+
+@Composable
+private fun backgroundLabel(mode: String): String = stringResource(
+    R.string.bg_mode_label,
+    stringResource(
+        when (mode) {
+            "DYNAMIC" -> R.string.bg_mode_dynamic
+            "LAVALAMP" -> R.string.bg_mode_lavalamp
+            else -> R.string.bg_mode_dark
+        }
+    )
+)
 
 @Composable
 fun DashboardPrayerRow(prayer: PrayerTime, isNext: Boolean) {

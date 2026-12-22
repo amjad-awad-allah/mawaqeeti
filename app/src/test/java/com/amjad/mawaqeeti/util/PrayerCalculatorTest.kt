@@ -13,9 +13,9 @@ class PrayerCalculatorTest {
         // Arrange
         val now = LocalTime.of(10, 0) // 10:00 AM
         val prayers = listOf(
-            PrayerTime("الفجر", "04:00", false),
-            PrayerTime("الظهر", "12:00", false),
-            PrayerTime("العصر", "15:30", false)
+            PrayerTime("Fajr", "04:00", false),
+            PrayerTime("Dhuhr", "12:00", false),
+            PrayerTime("Asr", "15:30", false)
         )
         
         // Mocking behavior by filtering manually since findNextPrayer uses real LocalTime.now()
@@ -26,7 +26,15 @@ class PrayerCalculatorTest {
         
         // Assert
         assertNotNull(nextInDay)
-        assertEquals("الظهر", nextInDay?.name)
+        assertEquals("Dhuhr", nextInDay?.key)
+    }
+
+    @Test
+    fun testFindActivePrayer_IshaPastMidnight() {
+        val prayers = listOf(PrayerTime("Fajr", "03:10"), PrayerTime("Maghrib", "21:53"), PrayerTime("Isha", "00:05"))
+        assertEquals("Maghrib", PrayerCalculator.findActivePrayer(prayers, LocalTime.of(23, 30))?.key)
+        assertEquals("Isha", PrayerCalculator.findActivePrayer(prayers, LocalTime.of(0, 6))?.key)
+        assertEquals("Fajr", PrayerCalculator.findActivePrayer(prayers, LocalTime.of(4, 0))?.key)
     }
 
     @Test

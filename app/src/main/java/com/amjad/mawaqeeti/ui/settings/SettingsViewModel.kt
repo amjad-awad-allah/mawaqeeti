@@ -1,229 +1,147 @@
 package com.amjad.mawaqeeti.ui.settings
 
 import android.content.Context
-import android.location.Geocoder
-import android.location.Location
-import android.location.LocationManager
-import android.os.Build
-import android.os.Bundle
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.amjad.mawaqeeti.data.local.DataStoreManager
+import com.amjad.mawaqeeti.data.model.AdhanSound
+import com.amjad.mawaqeeti.notification.AdhanService
+import com.amjad.mawaqeeti.notification.CustomAdhan
+import com.amjad.mawaqeeti.notification.PrayerAlarmManager
+import com.amjad.mawaqeeti.notification.PrayerAlert
+import com.amjad.mawaqeeti.notification.PrayerRefreshWorker
+import com.amjad.mawaqeeti.util.CalculationMethods
+import com.amjad.mawaqeeti.util.Iqama
+import com.amjad.mawaqeeti.util.RamadanMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import java.util.Locale
 import javax.inject.Inject
 
-data class LocationSuggestion(
-    val city: String,
-    val country: String,
-    val displayName: String
+data class SettingsState(
+    val language: String = "en",
+    val cityName: String = "",
+    val countryCode: String? = null,
+    val countryName: String = "",
+    val method: Int = CalculationMethods.AUTO,
+    val offsets: Map<String, Int> = emptyMap(),
+    val iqamaMinutes: Map<String, Int> = Iqama.DEFAULT_MINUTES,
+    val sounds: Map<String, AdhanSound> = emptyMap(),
+    val customAdhanName: String? = null,
+    val notificationsEnabled: Boolean = true,
+    val adhanEnabled: Boolean = true,
+    val fridayReminder: Boolean = true,
+    val ramadanMode: RamadanMode = RamadanMode.AUTO,
+    val backgroundMode: String = "BALANCED",
+    val tvMode: Boolean = false
 )
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val dataStore: DataStoreManager,
+    private val alarms: PrayerAlarmManager,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
-    val selectedCity = dataStore.selectedCity.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), "Gaza")
-    val selectedCountry = dataStore.selectedCountry.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), "Palestine")
-    val selectedMethod = dataStore.selectedMethod.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), 3)
-    val lavaMode = dataStore.lavaPerformanceMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), "BALANCED")
+    /** Null until the stored settings are read, so that no wrong value ever shows. */
+    val state: StateFlow<SettingsState?> = combine(
+        combine(dataStore.languageCode, dataStore.location, dataStore.calculationMethod, dataStore.lavaPerformanceMode, dataStore.tvMode) {
+            language, location, method, background, tvMode ->
+            SettingsState(
+                language = language,
+                cityName = location.cityName(language),
+                countryCode = location.countryCode,
+                countryName = location.country,
+                method = method,
+                backgroundMode = background,
+                tvMode = tvMode
+            )
+        },
+        combine(dataStore.prayerOffsets, dataStore.iqamaMinutes, ::Pair),
+        combine(dataStore.adhanSounds, dataStore.customAdhanName, ::Pair),
+        combine(dataStore.notificationsEnabled, dataStore.adhanEnabled, dataStore.fridayReminder, ::Triple),
+        dataStore.ramadanMode
+    ) { base, (offsets, iqama), (sounds, customName), (notifications, adhan, friday), ramadan ->
+        base.copy(
+            offsets = offsets,
+            iqamaMinutes = iqama,
+            sounds = sounds,
+            customAdhanName = customName,
+            notificationsEnabled = notifications,
+            adhanEnabled = adhan,
+            fridayReminder = friday,
+            ramadanMode = ramadan
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val fajrOffset = dataStore.fajrOffset.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), 0)
-    val dhuhrOffset = dataStore.dhuhrOffset.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), 0)
-    val asrOffset = dataStore.asrOffset.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), 0)
-    val maghribOffset = dataStore.maghribOffset.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), 0)
-    val ishaOffset = dataStore.ishaOffset.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), 0)
+    fun setMethod(method: Int) = save {
+        dataStore.setCalculationMethod(method)
+        PrayerRefreshWorker.enqueueNow(context)
+    }
 
-    val notificationsEnabled = dataStore.notificationsEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), true)
-    val adhanEnabled = dataStore.adhanEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), true)
-    val languageCode = dataStore.languageCode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), if (java.util.Locale.getDefault().language.startsWith("ar")) "ar" else "en")
+    fun changeOffset(prayer: String, by: Int) = save {
+        dataStore.setOffset(prayer, (dataStore.prayerOffsets.first()[prayer] ?: 0) + by)
+        alarms.rescheduleFromCache()
+    }
 
-    private val _searchSuggestions = MutableStateFlow<List<LocationSuggestion>>(emptyList())
-    val searchSuggestions: StateFlow<List<LocationSuggestion>> = _searchSuggestions.asStateFlow()
+    fun changeIqama(prayer: String, by: Int) = save {
+        dataStore.setIqamaMinutes(prayer, (dataStore.iqamaMinutes.first()[prayer] ?: 0) + by)
+    }
 
-    private val _isDetectingLocation = MutableStateFlow(false)
-    val isDetectingLocation: StateFlow<Boolean> = _isDetectingLocation.asStateFlow()
+    /** Goes to the next sound. The user's own recording is only offered once there is one. */
+    fun nextSound(prayer: String) = save {
+        val options = AdhanSound.entries.filter {
+            it != AdhanSound.CUSTOM || dataStore.customAdhanName.first() != null
+        }
+        val current = dataStore.adhanSounds.first()[prayer] ?: AdhanSound.FULL
+        dataStore.setAdhanSound(prayer, options[(options.indexOf(current) + 1) % options.size])
+    }
 
-    fun updateLocation(city: String, country: String, method: Int) {
-        viewModelScope.launch {
-            dataStore.updateLocation(city, country, method)
+    /** Uses the recording for all prayers. [onResult] gets false if it cannot be played. */
+    fun importAdhan(uri: Uri, onResult: (Boolean) -> Unit) = save {
+        val name = CustomAdhan.import(context, uri)
+        if (name != null) {
+            dataStore.setCustomAdhanName(name)
+            Iqama.DEFAULT_MINUTES.keys.forEach { dataStore.setAdhanSound(it, AdhanSound.CUSTOM) }
+        }
+        onResult(name != null)
+    }
+
+    fun playAdhan(prayer: String) = save {
+        val sound = dataStore.adhanSounds.first()[prayer] ?: AdhanSound.FULL
+        if (sound != AdhanSound.SILENT) {
+            val alert = PrayerAlert(prayer, 0, 0, dataStore.languageCode.first(), sound)
+            runCatching { AdhanService.start(context, alert, fullScreen = false) }
         }
     }
 
-    fun setLavaMode(mode: String) {
-        viewModelScope.launch {
-            dataStore.setLavaMode(mode)
-        }
+    fun stopAdhan() = AdhanService.stop(context)
+
+    fun setNotificationsEnabled(enabled: Boolean) = save { dataStore.setNotificationsEnabled(enabled) }
+    fun setAdhanEnabled(enabled: Boolean) = save { dataStore.setAdhanEnabled(enabled) }
+    fun setFridayReminder(enabled: Boolean) = save { dataStore.setFridayReminder(enabled) }
+    fun setRamadanMode(mode: RamadanMode) = save { dataStore.setRamadanMode(mode) }
+    fun setBackgroundMode(mode: String) = save { dataStore.setLavaMode(mode) }
+
+    /** [onSaved] runs once the choice is stored, so the app can restart with it. */
+    fun setTvMode(enabled: Boolean, onSaved: () -> Unit) = save {
+        dataStore.setTvMode(enabled)
+        onSaved()
     }
 
-    fun updateOffset(prayer: String, value: Int) {
-        viewModelScope.launch {
-            when (prayer) {
-                "Fajr" -> dataStore.setOffset("Fajr", value)
-                "Dhuhr" -> dataStore.setOffset("Dhuhr", value)
-                "Asr" -> dataStore.setOffset("Asr", value)
-                "Maghrib" -> dataStore.setOffset("Maghrib", value)
-                "Isha" -> dataStore.setOffset("Isha", value)
-            }
-        }
+    fun setLanguage(code: String, onSaved: () -> Unit) = save {
+        dataStore.setLanguageCode(code)
+        onSaved()
     }
 
-    fun setNotificationsEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            dataStore.setNotificationsEnabled(enabled)
-        }
+    fun finishWelcome(onSaved: () -> Unit) = save {
+        dataStore.setWelcomeDone()
+        onSaved()
     }
 
-    fun setAdhanEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            dataStore.setAdhanEnabled(enabled)
-        }
-    }
-
-    fun setLanguageCode(code: String) {
-        viewModelScope.launch {
-            dataStore.setLanguageCode(code)
-        }
-    }
-
-    fun searchCities(query: String) {
-        if (query.trim().length < 2) {
-            _searchSuggestions.value = emptyList()
-            return
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val geocoder = Geocoder(context, Locale.getDefault())
-                @Suppress("DEPRECATION")
-                val addresses = geocoder.getFromLocationName(query, 5)
-                if (addresses != null) {
-                    val list = addresses.mapNotNull { address ->
-                        val city = address.locality ?: address.subAdminArea ?: address.adminArea ?: address.featureName
-                        val country = address.countryName
-                        if (city != null && country != null) {
-                            LocationSuggestion(city, country, "$city, $country")
-                        } else null
-                    }.distinctBy { it.displayName }
-                    _searchSuggestions.value = list
-                } else {
-                    _searchSuggestions.value = emptyList()
-                }
-            } catch (e: Exception) {
-                _searchSuggestions.value = emptyList()
-            }
-        }
-    }
-
-    fun clearSuggestions() {
-        _searchSuggestions.value = emptyList()
-    }
-
-    fun detectCurrentLocation(
-        onSuccess: (city: String, country: String) -> Unit,
-        onError: (String) -> Unit
-    ) {
-        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
-        val isNetworkEnabled = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-
-        if (!isGpsEnabled && !isNetworkEnabled) {
-            onError(context.getString(com.amjad.mawaqeeti.R.string.location_error, "GPS/Network disabled"))
-            return
-        }
-
-        _isDetectingLocation.value = true
-        val provider = if (isNetworkEnabled) LocationManager.NETWORK_PROVIDER else LocationManager.GPS_PROVIDER
-
-        try {
-            val lastKnown = locationManager.getLastKnownLocation(provider)
-            if (lastKnown != null && (System.currentTimeMillis() - lastKnown.time) < 3 * 60 * 1000) {
-                resolveCoordinates(lastKnown.latitude, lastKnown.longitude, onSuccess, onError)
-                return
-            }
-
-            val listener = object : android.location.LocationListener {
-                override fun onLocationChanged(location: Location) {
-                    locationManager.removeUpdates(this)
-                    resolveCoordinates(location.latitude, location.longitude, onSuccess, onError)
-                }
-                override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
-                override fun onProviderEnabled(p: String) {}
-                override fun onProviderDisabled(p: String) {}
-            }
-            locationManager.requestLocationUpdates(provider, 0L, 0f, listener, context.mainLooper)
-        } catch (e: SecurityException) {
-            _isDetectingLocation.value = false
-            onError(context.getString(com.amjad.mawaqeeti.R.string.location_permission_denied))
-        } catch (e: Exception) {
-            _isDetectingLocation.value = false
-            onError(e.message ?: "Unknown location detection error")
-        }
-    }
-
-    private fun resolveCoordinates(
-        lat: Double,
-        lon: Double,
-        onSuccess: (String, String) -> Unit,
-        onError: (String) -> Unit
-    ) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val geocoder = Geocoder(context, Locale.getDefault())
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    geocoder.getFromLocation(lat, lon, 1) { addresses ->
-                        val address = addresses.firstOrNull()
-                        if (address != null) {
-                            val city = address.locality ?: address.subAdminArea ?: address.adminArea ?: ""
-                            val country = address.countryName ?: ""
-                            if (city.isNotEmpty() && country.isNotEmpty()) {
-                                viewModelScope.launch(Dispatchers.Main) {
-                                    _isDetectingLocation.value = false
-                                    onSuccess(city, country)
-                                }
-                            } else {
-                                viewModelScope.launch(Dispatchers.Main) {
-                                    _isDetectingLocation.value = false
-                                    onError("Could not determine city or country")
-                                }
-                            }
-                        } else {
-                            viewModelScope.launch(Dispatchers.Main) {
-                                    _isDetectingLocation.value = false
-                                    onError("No address found")
-                            }
-                        }
-                    }
-                } else {
-                    @Suppress("DEPRECATION")
-                    val addresses = geocoder.getFromLocation(lat, lon, 1)
-                    val address = addresses?.firstOrNull()
-                    viewModelScope.launch(Dispatchers.Main) {
-                        _isDetectingLocation.value = false
-                        if (address != null) {
-                            val city = address.locality ?: address.subAdminArea ?: address.adminArea ?: ""
-                            val country = address.countryName ?: ""
-                            if (city.isNotEmpty() && country.isNotEmpty()) {
-                                onSuccess(city, country)
-                            } else {
-                                onError("Could not determine city or country")
-                            }
-                        } else {
-                            onError("No address found")
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                viewModelScope.launch(Dispatchers.Main) {
-                    _isDetectingLocation.value = false
-                    onError(e.message ?: "Failed to resolve coordinates")
-                }
-            }
-        }
+    private fun save(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
     }
 }

@@ -1,0 +1,112 @@
+package com.amjad.mawaqeeti.util
+
+import com.amjad.mawaqeeti.data.model.PrayerTime
+import com.amjad.mawaqeeti.data.model.Timings
+import com.amjad.mawaqeeti.notification.AlarmReceiver
+import com.google.gson.Gson
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalTime
+
+class PrayerExtrasTest {
+
+    private val prayers = listOf(
+        PrayerTime("Fajr", "06:10"), PrayerTime("Dhuhr", "12:30"), PrayerTime("Asr", "14:20"),
+        PrayerTime("Maghrib", "16:30"), PrayerTime("Isha", "23:50")
+    )
+    private val minutes = Iqama.DEFAULT_MINUTES
+
+    private fun iqama(time: String, m: Map<String, Int> = minutes) =
+        Iqama.countdown(prayers, m, LocalTime.parse(time))
+
+    @Test
+    fun iqamaCountsFromTheAdhan() {
+        assertNull(iqama("12:29:59"))
+        assertEquals(IqamaCountdown("Dhuhr", 15 * 60), iqama("12:30:00"))
+        assertEquals(IqamaCountdown("Dhuhr", 1), iqama("12:44:59"))
+        assertNull(iqama("12:45:00"))
+    }
+
+    @Test
+    fun iqamaGoesOnAfterMidnight() =
+        assertEquals(IqamaCountdown("Isha", 4 * 60), iqama("00:01:00"))
+
+    @Test
+    fun zeroMinutesMeansNoCountdown() =
+        assertNull(iqama("12:31:00", minutes + ("Dhuhr" to 0)))
+
+    @Test
+    fun theLaterPrayerWinsWhenTwoOverlap() =
+        assertEquals("Asr", iqama("14:21:00", mapOf("Dhuhr" to 120, "Asr" to 10))!!.prayerKey)
+
+    @Test
+    fun ramadanIsFoundFromTheHijriDate() {
+        // Umm al-Qura: Ramadan 1447 began on 18 February 2026
+        assertTrue(Ramadan.isActive(RamadanMode.AUTO, LocalDate.of(2026, 2, 25)))
+        assertFalse(Ramadan.isActive(RamadanMode.AUTO, LocalDate.of(2026, 12, 22)))
+        assertTrue(Ramadan.isActive(RamadanMode.ON, LocalDate.of(2026, 12, 22)))
+        assertFalse(Ramadan.isActive(RamadanMode.OFF, LocalDate.of(2026, 2, 25)))
+    }
+
+    @Test
+    fun imsakFollowsTheFajrAdjustment() {
+        val timings = Timings("05:00", "12:00", "15:00", "18:00", "19:30", Imsak = "04:50")
+        assertEquals(RamadanTimes("04:52", "18:03"), Ramadan.times(timings, mapOf("Fajr" to 2, "Maghrib" to 3)))
+        assertEquals(RamadanTimes("04:50", "18:00"), Ramadan.times(timings.copy(Imsak = null), emptyMap()))
+    }
+
+    @Test
+    fun timesStoredByOlderVersionsStillLoad() {
+        val old = """{"Fajr":"05:11","Dhuhr":"13:30","Asr":"17:00","Maghrib":"20:00","Isha":"21:50"}"""
+        val timings = Gson().fromJson(old, Timings::class.java)
+        assertNull(timings.Sunrise)
+        assertEquals("05:01", Ramadan.times(timings, emptyMap()).imsak)
+    }
+
+    @Test
+    fun noticeSaysTheMostImportantThing() {
+        val today = LocalDate.of(2026, 12, 22)
+        fun notice(has: Boolean = true, date: String = "2026-12-22", city: String? = "Gaza", online: Boolean = true) =
+            TimesStatus.notice(has, date, today, city, "Gaza", online)
+        assertNull(notice())
+        assertNull(notice(city = null)) // stored by an older version
+        assertEquals(TimesNotice.OFFLINE, notice(online = false))
+        assertEquals(TimesNotice.OLD, notice(date = "2026-12-21", online = false))
+        assertEquals(TimesNotice.OTHER_CITY, notice(city = "Essen", online = false))
+        assertEquals(TimesNotice.NO_DATA, notice(has = false, online = false))
+    }
+
+    @Test
+    fun methodFollowsTheCountryUnlessChosen() {
+        val auto = CalculationMethods.AUTO
+        assertEquals(4, CalculationMethods.resolve(auto, "SA"))
+        assertEquals(13, CalculationMethods.resolve(auto, "TR"))
+        assertEquals(3, CalculationMethods.resolve(auto, "DE"))
+        assertEquals(3, CalculationMethods.resolve(auto, null))
+        assertEquals(5, CalculationMethods.resolve(5, "SA"))
+        // Every automatic method has a name in the settings
+        java.util.Locale.getISOCountries().forEach {
+            assertTrue(it, CalculationMethods.forCountry(it) in CalculationMethods.names)
+        }
+    }
+
+    @Test
+    fun countriesSavedAsTextAreRecognised() {
+        assertEquals("PS", Countries.codeOf("Palestine"))
+        assertEquals("PS", Countries.codeOf("فلسطين"))
+        assertEquals("DE", Countries.codeOf("Germany"))
+        assertEquals("SA", Countries.codeOf(" saudi arabia "))
+        assertNull(Countries.codeOf(""))
+        assertNull(Countries.codeOf("Atlantis"))
+    }
+
+    @Test
+    fun fridayReminderIsOnlyTheHourBeforeDhuhrOnFriday() {
+        val friday = LocalDate.of(2026, 12, 25)
+        assertTrue(AlarmReceiver.isFridayReminder("Dhuhr", 60, friday))
+        assertFalse(AlarmReceiver.isFridayReminder("Dhuhr", 30, friday))
+        assertFalse(AlarmReceiver.isFridayReminder("Asr", 60, friday))
+        assertFalse(AlarmReceiver.isFridayReminder("Dhuhr", 60, friday.plusDays(1)))
+    }
+}

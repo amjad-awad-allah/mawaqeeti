@@ -14,9 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.lavalamp.LavaContainerMode
-import com.example.lavalamp.LavaLamp
-import com.example.lavalamp.LavaMode
+import com.amjad.mawaqeeti.ui.components.AppBackground
 
 @Composable
 fun SplashScreen(
@@ -24,6 +22,7 @@ fun SplashScreen(
     viewModel: SplashViewModel = hiltViewModel()
 ) {
     val isReady by viewModel.isReady.collectAsState()
+    val backgroundMode by viewModel.backgroundMode.collectAsState()
 
     // WOW Animations
     val transitionState = remember { MutableTransitionState(false) }.apply { targetState = true }
@@ -48,14 +47,7 @@ fun SplashScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF03070C))) {
-        // High-Quality Ambient Liquid
-        // lavalamb
-        LavaLamp(
-            modifier = Modifier.fillMaxSize(),
-            containerMode = LavaContainerMode.AMBIENT_BACKGROUND,
-            speed = 0.3f,
-            flowIntensity = 0.2f
-        )
+        AppBackground(backgroundMode, speed = 0.3f)
 
         Column(
             modifier = Modifier

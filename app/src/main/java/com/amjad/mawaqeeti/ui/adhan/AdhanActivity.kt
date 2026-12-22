@@ -1,0 +1,112 @@
+package com.amjad.mawaqeeti.ui.adhan
+
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.*
+import com.amjad.mawaqeeti.data.local.DataStoreManager
+import com.amjad.mawaqeeti.notification.AdhanService
+import com.amjad.mawaqeeti.ui.home.TvAdhanScreen
+import com.amjad.mawaqeeti.ui.screensaver.screensaverState
+import com.amjad.mawaqeeti.ui.theme.ThemeMawaqeeti
+import com.amjad.mawaqeeti.util.Iqama
+import com.amjad.mawaqeeti.util.LocaleUtils
+import com.google.gson.Gson
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import java.time.LocalTime
+
+/**
+ * The full-screen adhan. Turns the screen on and keeps it on while it is showing.
+ * It plays no sound itself: [AdhanService] does. Closing it stops the sound.
+ */
+class AdhanActivity : ComponentActivity() {
+
+    private var prayerKey by mutableStateOf("")
+    private var alertCount by mutableIntStateOf(0)
+
+    override fun attachBaseContext(newBase: Context) {
+        val langCode = runBlocking { DataStoreManager(newBase).languageCode.first() }
+        super.attachBaseContext(LocaleUtils.applyLanguage(newBase, langCode))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        turnScreenOn()
+        prayerKey = intent.getStringExtra(EXTRA_PRAYER_KEY).orEmpty()
+
+        val dataStore = DataStoreManager(this)
+        setContent {
+            val background by dataStore.lavaPerformanceMode.collectAsState(initial = "BATTERY_SAVER")
+            val state by remember { dataStore.screensaverState(Gson()) }.collectAsState(initial = null)
+            val iqamaMinutes by dataStore.iqamaMinutes.collectAsState(initial = emptyMap())
+            var now by remember { mutableStateOf(LocalTime.now()) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    now = LocalTime.now()
+                    delay(1000)
+                }
+            }
+            val iqama = Iqama.countdown(state?.prayers.orEmpty().filter { it.key == prayerKey }, iqamaMinutes, now)
+
+            ThemeMawaqeeti {
+                // A new alert restarts the auto-close timer
+                key(alertCount) {
+                    TvAdhanScreen(prayerKey, background, iqama?.secondsLeft, onClose = ::close)
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        prayerKey = intent.getStringExtra(EXTRA_PRAYER_KEY).orEmpty()
+        alertCount++
+    }
+
+    /** The Home button: the user wants the adhan gone. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        close()
+    }
+
+    override fun onDestroy() {
+        // Covers the Back button
+        if (isFinishing) AdhanService.stop(this)
+        super.onDestroy()
+    }
+
+    private fun close() {
+        AdhanService.stop(this)
+        finish()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun turnScreenOn() {
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            )
+        }
+    }
+
+    companion object {
+        private const val EXTRA_PRAYER_KEY = "PRAYER_KEY"
+
+        fun intent(context: Context, prayerKey: String): Intent =
+            Intent(context, AdhanActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(EXTRA_PRAYER_KEY, prayerKey)
+    }
+}

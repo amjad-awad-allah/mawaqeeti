@@ -2,274 +2,133 @@ package com.amjad.mawaqeeti.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.tv.material3.*
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.PrayerTime
-import com.example.lavalamp.LavaContainerMode
-import com.example.lavalamp.LavaLamp
-import androidx.compose.foundation.BorderStroke
+import com.amjad.mawaqeeti.ui.components.*
+import com.amjad.mawaqeeti.util.LocaleUtils
 
-@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TvHomeScreen(
     onSettingsClick: () -> Unit,
-    onTestClick: () -> Unit,
+    onCityClick: () -> Unit,
     onDashboardClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    TvHomeContent(uiState, onSettingsClick, onCityClick, onDashboardClick)
+}
 
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF03070C))) {
-        // Full screen ambient liquid
-        LavaLamp(
-            modifier = Modifier.fillMaxSize(),
-            containerMode = LavaContainerMode.AMBIENT_BACKGROUND,
-            speed = 0.5f
-        )
+@Composable
+fun TvHomeContent(
+    uiState: HomeUiState,
+    onSettingsClick: () -> Unit,
+    onCityClick: () -> Unit,
+    onDashboardClick: () -> Unit
+) {
+    AppBackground(uiState.lavaMode, speed = 0.5f)
 
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(48.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Left Side: Next Prayer & Countdown
-            Column(
-                modifier = Modifier.weight(1.5f),
-                horizontalAlignment = Alignment.Start
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.displayLarge,
-                        color = Color.White,
-                        fontWeight = FontWeight.Black
-                    )
-                    
-                    Spacer(modifier = Modifier.width(32.dp))
-                    
-                    // Dashboard Button for TV
-                    Surface(
-                        onClick = onDashboardClick,
-                        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
-                        colors = ClickableSurfaceDefaults.colors(
-                            containerColor = Color(0xFF64FFDA).copy(alpha = 0.1f),
-                            focusedContainerColor = Color(0xFF64FFDA),
-                            contentColor = Color.White,
-                            focusedContentColor = Color(0xFF03070C)
-                        ),
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
-                        border = ClickableSurfaceDefaults.border(
-                            focusedBorder = Border(
-                                border = BorderStroke(2.dp, Color(0xFF64FFDA)),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                        )
-                    ) {
-                        Box(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = stringResource(R.string.dashboard_button),
-                                color = LocalContentColor.current,
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    // Settings Button for TV
-                    Surface(
-                        onClick = onSettingsClick,
-                        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
-                        colors = ClickableSurfaceDefaults.colors(
-                            containerColor = Color.White.copy(alpha = 0.05f),
-                            focusedContainerColor = Color(0xFF64FFDA),
-                            contentColor = Color.White,
-                            focusedContentColor = Color(0xFF03070C)
-                        ),
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
-                        border = ClickableSurfaceDefaults.border(
-                            focusedBorder = Border(
-                                border = BorderStroke(2.dp, Color(0xFF64FFDA)),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                        )
-                    ) {
-                        Box(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = stringResource(R.string.settings_title) + " ⚙️",
-                                color = LocalContentColor.current,
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    // Test Lab Button for TV
-                    Surface(
-                        onClick = onTestClick,
-                        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
-                        colors = ClickableSurfaceDefaults.colors(
-                            containerColor = Color(0xFF64FFDA).copy(alpha = 0.1f),
-                            focusedContainerColor = Color(0xFF64FFDA),
-                            contentColor = Color.White,
-                            focusedContentColor = Color(0xFF03070C)
-                        ),
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
-                        border = ClickableSurfaceDefaults.border(
-                            focusedBorder = Border(
-                                border = BorderStroke(2.dp, Color(0xFF64FFDA)),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                        )
-                    ) {
-                        Box(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = stringResource(R.string.test_lab_title),
-                                color = LocalContentColor.current,
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-                    }
-                }
-                
-                Spacer(modifier = Modifier.height(24.dp))
-                
-                Surface(
-                    colors = SurfaceDefaults.colors(
-                        containerColor = Color.White.copy(alpha = 0.1f)
-                    ),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Text(
-                        text = uiState.nextPrayer?.let {
-                            val ctx = androidx.compose.ui.platform.LocalContext.current
-                            val displayName = com.amjad.mawaqeeti.util.LocaleUtils.getPrayerDisplayName(ctx, it.key)
-                            stringResource(R.string.next_prayer_label, displayName)
-                        } ?: stringResource(R.string.loading),
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = Color.White
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = uiState.timeLeft,
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 120.sp,
-                        fontWeight = FontWeight.Black
-                    ),
-                    color = Color.White
+    Row(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 28.dp),
+        horizontalArrangement = Arrangement.spacedBy(32.dp)
+    ) {
+        Column(Modifier.weight(1.5f).fillMaxHeight()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextAction(
+                    stringResource(R.string.dashboard_short), onDashboardClick,
+                    Modifier.initialFocus(), icon = Icons.Default.Tv
                 )
-                
-                Text(
-                    text = stringResource(R.string.time_left_to_adhan),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White.copy(alpha = 0.6f)
-                )
+                TextAction(uiState.cityName, onCityClick, Modifier.weight(1f, fill = false), icon = Icons.Default.LocationOn)
+                TextAction(stringResource(R.string.settings_title), onSettingsClick, icon = Icons.Default.Settings)
             }
 
-            // Right Side: Prayer List
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(32.dp)),
-                colors = SurfaceDefaults.colors(containerColor = Color.Black.copy(alpha = 0.4f))
-            ) {
-                LazyColumn(
-                    modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.today_prayers),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
-                    }
-                    items(uiState.prayers) { prayer ->
-                        TvPrayerItem(
-                            prayer = prayer,
-                            isNext = uiState.nextPrayer?.key == prayer.key
-                        )
-                    }
-                }
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = uiState.nextPrayer?.let {
+                    stringResource(
+                        R.string.next_prayer_label,
+                        LocaleUtils.getPrayerDisplayName(LocalContext.current, it.key)
+                    )
+                } ?: stringResource(if (uiState.notice == null) R.string.loading else R.string.no_times),
+                color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold
+            )
+            if (uiState.nextPrayer != null) {
+                Text(uiState.timeLeft, color = Color.White, fontSize = 96.sp, fontWeight = FontWeight.Black, lineHeight = 108.sp)
+                Text(
+                    stringResource(R.string.time_left_to_adhan),
+                    color = Color.White.copy(alpha = 0.7f), fontSize = 20.sp
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            IqamaView(uiState, fontSize = 24)
+            RamadanView(uiState, fontSize = 20)
+            Spacer(Modifier.weight(1f))
+            TimesNoticeView(uiState)
+        }
+
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(28.dp))
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                stringResource(R.string.today_prayers),
+                color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold
+            )
+            uiState.prayers.forEach { prayer ->
+                TvPrayerItem(prayer, isNext = uiState.nextPrayer?.key == prayer.key, Modifier.weight(1f))
+                if (prayer.key == "Fajr" && uiState.sunrise != null) SunriseRow(uiState.sunrise)
             }
         }
     }
 }
 
-@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-fun TvPrayerItem(prayer: PrayerTime, isNext: Boolean) {
-    val backgroundColor = if (isNext) Color(0xFF64FFDA).copy(alpha = 0.2f) else Color.White.copy(alpha = 0.05f)
-
-    Surface(
-        onClick = {},
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = backgroundColor,
-            focusedContainerColor = Color(0xFF64FFDA),
-            contentColor = Color.White,
-            focusedContentColor = Color(0xFF03070C)
-        ),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(
-                border = BorderStroke(2.dp, Color(0xFF64FFDA)),
-                shape = RoundedCornerShape(16.dp)
+private fun TvPrayerItem(prayer: PrayerTime, isNext: Boolean, modifier: Modifier) {
+    val color = if (isNext) Accent else Color.White
+    val weight = if (isNext) FontWeight.Bold else FontWeight.Medium
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(
+                if (isNext) Accent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.05f),
+                RoundedCornerShape(14.dp)
             )
-        ),
-        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .padding(20.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(
-                    text = com.amjad.mawaqeeti.util.LocaleUtils.getPrayerDisplayName(
-                        androidx.compose.ui.platform.LocalContext.current,
-                        prayer.key
-                    ),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = LocalContentColor.current,
-                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal
-                )
-                Text(
-                    text = prayer.time,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = LocalContentColor.current.copy(alpha = 0.6f)
-                )
-            }
-            
-            if (prayer.isPrayed) {
-                Text("✅", fontSize = 24.sp)
-            } else if (isNext) {
-                Text("🌙", fontSize = 24.sp, color = if (LocalContentColor.current == Color(0xFF03070C)) Color(0xFF03070C) else Color(0xFF64FFDA))
-            }
-        }
+        Text(
+            LocaleUtils.getPrayerDisplayName(LocalContext.current, prayer.key),
+            Modifier.weight(1f), color = color, fontSize = 22.sp, fontWeight = weight
+        )
+        if (prayer.isPrayed) Text("✅", Modifier.padding(horizontal = 10.dp), fontSize = 18.sp)
+        Text(prayer.time, color = color, fontSize = 22.sp, fontWeight = weight)
+    }
+}
+
+/** Not a prayer, so it is smaller and never counts as the next one. */
+@Composable
+fun SunriseRow(time: String) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+        Text(stringResource(R.string.sunrise), Modifier.weight(1f), color = Color(0xFFFFE3A0), fontSize = 16.sp)
+        Text(time, color = Color(0xFFFFE3A0), fontSize = 16.sp)
     }
 }

@@ -1,0 +1,206 @@
+package com.amjad.mawaqeeti.ui.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+val Accent = Color(0xFF64FFDA)
+val Night = Color(0xFF03070C)
+val Panel = Color(0xFF0D1B2A)
+
+/**
+ * Anything that can be pressed. The one place that decides how the item under the TV remote
+ * looks: solid colour, dark text, a white ring and a little bigger. Content must take its
+ * colour from [LocalContentColor], which changes with it.
+ */
+@Composable
+fun Pressable(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    shape: Shape = RoundedCornerShape(16.dp),
+    focusedScale: Float = 1.06f,
+    role: Role = Role.Button,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+    contentAlignment: Alignment = Alignment.Center,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused) focusedScale else 1f, label = "focus")
+
+    val background = when {
+        focused -> Accent
+        selected -> Accent.copy(alpha = 0.18f)
+        else -> Color.White.copy(alpha = 0.08f)
+    }
+    Box(
+        modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            // The ring and its gap always take up room, so nothing moves when focus does
+            .border(3.dp, if (focused) Color.White else Color.Transparent, shape)
+            .padding(5.dp)
+            .clip(shape)
+            .background(background)
+            .clickable(interactionSource, LocalIndication.current, role = role, onClick = onClick)
+            .padding(contentPadding),
+        contentAlignment = contentAlignment
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides when {
+                focused -> Night
+                selected -> Accent
+                else -> Color.White
+            }
+        ) { content() }
+    }
+}
+
+@Composable
+fun TextAction(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    icon: ImageVector? = null,
+    fontSize: Int = 16
+) {
+    Pressable(onClick, modifier, selected) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(icon, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+            }
+            Text(text, fontWeight = FontWeight.Bold, fontSize = fontSize.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+fun IconAction(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 52.dp
+) {
+    Pressable(
+        onClick, modifier.size(size),
+        shape = CircleShape, focusedScale = 1.12f, contentPadding = PaddingValues(0.dp)
+    ) {
+        Icon(icon, contentDescription, Modifier.size(22.dp))
+    }
+}
+
+/** A full-width row: title, optional second line, and something at the end. */
+@Composable
+fun ActionRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    selected: Boolean = false,
+    role: Role = Role.Button,
+    leading: @Composable (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = null
+) {
+    Pressable(
+        onClick, modifier.fillMaxWidth(), selected,
+        focusedScale = 1.02f, role = role, contentAlignment = Alignment.CenterStart
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(14.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                if (subtitle != null) {
+                    Text(subtitle, color = LocalContentColor.current.copy(alpha = 0.7f), fontSize = 13.sp)
+                }
+            }
+            if (trailing != null) {
+                Spacer(Modifier.width(14.dp))
+                trailing()
+            }
+        }
+    }
+}
+
+/** The switch and the radio button below take no focus of their own, so the row keeps it. */
+@Composable
+fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    ActionRow(title, { onChange(!checked) }, subtitle = subtitle, role = Role.Switch, trailing = {
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Accent,
+                checkedTrackColor = Color(0xFF14534A),
+                checkedBorderColor = Color(0xFF14534A),
+                uncheckedThumbColor = Color(0xFFB0B8C0),
+                uncheckedTrackColor = Color(0xFF26323D),
+                uncheckedBorderColor = Color(0xFF7A8794)
+            )
+        )
+    })
+}
+
+@Composable
+fun ChoiceRow(title: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ActionRow(
+        title, onClick, modifier, selected = selected, role = Role.RadioButton,
+        leading = {
+            val color = LocalContentColor.current
+            RadioButton(
+                selected = selected,
+                onClick = null,
+                colors = RadioButtonDefaults.colors(selectedColor = color, unselectedColor = color.copy(alpha = 0.6f))
+            )
+        }
+    )
+}
+
+/**
+ * Puts the remote on an item as soon as a screen opens. Without it nothing is highlighted
+ * until the first key press. Does nothing on a touch screen.
+ */
+@Composable
+fun Modifier.initialFocus(key: Any? = Unit): Modifier {
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(key) {
+        withFrameNanos { } // the item has to be on screen first
+        runCatching { requester.requestFocus() }
+    }
+    return focusRequester(requester)
+}
