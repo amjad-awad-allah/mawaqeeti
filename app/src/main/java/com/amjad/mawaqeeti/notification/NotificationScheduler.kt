@@ -25,8 +25,9 @@ class NotificationScheduler @Inject constructor(
 ) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    /** @param guardLanguage set on TVs, where [WakeGuardService] looks after an adhan that is close. */
+    /** @param guardLanguage set on TVs, where [WakeGuardService] always runs and looks after an adhan that is close. */
     fun schedule(alarms: List<PlannedAlarm>, guardLanguage: String? = null) {
+        WakeGuardService.keepRunning(context, guardLanguage)
         alarms.forEach { alarm ->
             val triggerAt = alarm.at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             val requestCode = requestCode(alarm.prayerKey, alarm.minutesBefore)
@@ -38,7 +39,7 @@ class NotificationScheduler @Inject constructor(
     private fun guard(prayerKey: String, at: Long, requestCode: Int, language: String?) {
         WakeGuardService.drop(requestCode, newTime = at)
         if (language != null && WakeGuardService.isClose(at)) {
-            WakeGuardService.start(context, GuardedAlarm(prayerKey, at, requestCode, language))
+            WakeGuardService.guard(context, GuardedAlarm(prayerKey, at, requestCode, language))
         }
     }
 
@@ -62,12 +63,12 @@ class NotificationScheduler @Inject constructor(
     }
 
     /**
-     * An adhan far enough away for the TV to fall fast asleep, with the reminders that lead up
-     * to it, because the first of them starts [WakeGuardService].
+     * An adhan far enough away for the TV to fall fast asleep, with the reminder that leads up
+     * to it, because that is what calls [WakeGuardService].
      */
     fun scheduleStandbyTest(prayerKey: String, delayMinutes: Int) {
         val adhanAt = System.currentTimeMillis() + delayMinutes * 60_000L
-        listOf(15, 5, 0).forEach { phase ->
+        listOf(AlarmPlanner.REMINDER, 0).forEach { phase ->
             scheduleAt(prayerKey, phase, adhanAt - phase * 60_000L, testCode(prayerKey, phase), testAdhanAt = adhanAt)
         }
     }

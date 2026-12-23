@@ -180,6 +180,7 @@ fun permissionText(permission: AppPermission): Pair<Int, Int> = when (permission
     AppPermission.OVERLAY -> R.string.permission_dialog_title to R.string.permission_dialog_desc
     AppPermission.FULL_SCREEN -> R.string.permission_full_screen_title to R.string.permission_full_screen_desc
     AppPermission.WAKE_SCREEN -> R.string.permission_wake_screen_title to R.string.permission_wake_screen_desc
+    AppPermission.AUTO_START -> R.string.permission_auto_start_title to R.string.permission_auto_start_desc
 }
 
 @Composable

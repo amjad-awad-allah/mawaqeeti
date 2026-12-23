@@ -64,6 +64,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
     private suspend fun alert(context: Context, prayerKey: String, phase: Int, scheduledTime: Long) {
         if (!dataStore.notificationsEnabled.first()) return
+        if (isSuspended(context)) return
         if (phase == AlarmPlanner.IQAMA && !iqamaWanted(prayerKey)) return
 
         val lateMinutes = if (scheduledTime == 0L) 0L else (System.currentTimeMillis() - scheduledTime) / 60_000
@@ -73,6 +74,9 @@ class AlarmReceiver : BroadcastReceiver() {
             AlarmPlanner.IQAMA -> lateMinutes > MAX_IQAMA_DELAY_MINUTES
             else -> minutesLeft <= 0
         }
+        val isFriday = isFridayReminder(prayerKey, phase, LocalDate.now()) && dataStore.fridayReminder.first()
+        // The Friday alarm comes on every day. Alarms of older versions of the app can still come too
+        if (phase > 0 && phase != AlarmPlanner.REMINDER && !isFriday) return
         if (tooLate) {
             Log.w("Mawaqeeti", "Skipped $prayerKey/$phase, $lateMinutes min late")
             return
@@ -84,7 +88,7 @@ class AlarmReceiver : BroadcastReceiver() {
             minutesLeft = minutesLeft.coerceAtLeast(0),
             langCode = dataStore.languageCode.first(),
             sound = dataStore.adhanSounds.first()[prayerKey] ?: AdhanSound.FULL,
-            isFriday = isFridayReminder(prayerKey, phase, LocalDate.now()) && dataStore.fridayReminder.first()
+            isFriday = isFriday
         )
         val silent = (alert.isAdhan || alert.isIqama) && alert.sound == AdhanSound.SILENT
         val isTv = dataStore.tvMode.first()
@@ -112,10 +116,19 @@ class AlarmReceiver : BroadcastReceiver() {
         if (showScreen && canOpenScreen) {
             context.startActivity(AdhanActivity.intent(context, prayerKey, alert.isIqama))
         }
+        if (isTv && !tvIsOff && phase > 0) ReminderBanner.show(context, alert)
     }
 
     private suspend fun iqamaWanted(prayerKey: String): Boolean =
         dataStore.iqamaReminder.first() && (dataStore.iqamaMinutes.first()[prayerKey] ?: 0) > 0
+
+    /**
+     * A TV suspends the apps of the main account while the kids' account is open. Nobody could
+     * see or hear the alert then, but it would pause the film there, or the adhan of a copy of
+     * this app in that account.
+     */
+    private fun isSuspended(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && context.packageManager.isPackageSuspended
 
     private fun isScreenOn(context: Context): Boolean =
         (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
@@ -148,7 +161,6 @@ class AlarmReceiver : BroadcastReceiver() {
         private const val EXTRA_TEST_ADHAN_AT = "TEST_ADHAN_AT"
         private const val MAX_ADHAN_DELAY_MINUTES = 10
         private const val MAX_IQAMA_DELAY_MINUTES = 1
-        private const val FRIDAY_PHASE = 60
 
         private var lastAdhan: Pair<String, Long>? = null
 
@@ -162,7 +174,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
         /** The hour-before reminder for Friday's Dhuhr is the reminder for the Friday prayer. */
         fun isFridayReminder(prayerKey: String, phase: Int, date: LocalDate): Boolean =
-            prayerKey == "Dhuhr" && phase == FRIDAY_PHASE && date.dayOfWeek == DayOfWeek.FRIDAY
+            prayerKey == "Dhuhr" && phase == AlarmPlanner.FRIDAY_REMINDER && date.dayOfWeek == DayOfWeek.FRIDAY
 
         /** @param testAdhanAt only for the reminders of a standby test, see [NotificationScheduler]. */
         fun intent(

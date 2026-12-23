@@ -116,6 +116,9 @@ rem Let the app make itself the screensaver, for TVs without a settings page for
 if errorlevel 1 echo       Note: this TV did not allow the screensaver button. Everything else works.
 rem Let the app wake the screen on Android 14 and newer. Older TVs may not know it, which is fine
 "%ADB%" -s %TV% shell appops set %APP% TURN_SCREEN_ON allow >nul 2>nul
+rem TCL TVs close the app in standby, and start it again only if both of these are allowed. Other TVs do not know them
+"%ADB%" -s %TV% shell appops set %APP% APP_AUTO_START allow >nul 2>nul
+"%ADB%" -s %TV% shell appops set %APP% APP_ASSOC_START allow >nul 2>nul
 
 echo.
 echo [4/4] Starting the app ...

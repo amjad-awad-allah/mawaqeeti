@@ -2,7 +2,7 @@
 
 > **A smart, modern Android prayer companion — beautifully designed for both phones and Android TV.**
 
-Mawaqeeti delivers precise daily prayer times, a live home-screen widget, multi-phase alarm reminders, a full-screen Adhan experience on Android TV, and a prayer times screensaver — all wrapped in a stunning glassmorphism UI.
+Mawaqeeti delivers precise daily prayer times, a live home-screen widget, a reminder before each prayer, a full-screen Adhan experience on Android TV, and a prayer times screensaver — all wrapped in a stunning glassmorphism UI.
 
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Android%20TV-brightgreen?style=for-the-badge&logo=android)
 ![Language](https://img.shields.io/badge/Language-Kotlin-blue?style=for-the-badge&logo=kotlin)
@@ -29,7 +29,7 @@ Mawaqeeti delivers precise daily prayer times, a live home-screen widget, multi-
 | Feature | Description |
 |---|---|
 | 📺 **Android TV Adhan** | Full-screen Adhan UI auto-launches on TV at prayer time |
-| ⏰ **Multi-Phase Reminders** | Alerts at 60, 30, 15, 5 min before each prayer |
+| ⏰ **Reminder** | One reminder 15 minutes before each prayer: a short chime and, on TV, a message on the screen |
 | 🎙️ **Sound per Prayer** | Full Adhan, short tone, silent, or your own recording from the device or a USB stick |
 | ⏳ **Iqama Countdown** | Set the minutes for each prayer; shown on the home and Adhan screens |
 | 🌙 **Ramadan Mode** | Imsak and iftar times, shown automatically in Ramadan, always, or never |
@@ -47,7 +47,7 @@ Mawaqeeti delivers precise daily prayer times, a live home-screen widget, multi-
 | 🎮 **Remote Friendly** | The selected button is clearly highlighted when using a TV remote |
 | 🌍 **Bilingual** | Full English & Arabic support with auto RTL/LTR layout |
 | 👋 **Welcome Setup** | Language, city, calculation method, permissions and a sound check on first launch |
-| 🧪 **Test Lab** | Try an alert now, in 10 seconds or in 9 minutes, from **Settings → More** |
+| 🧪 **Test Lab** | See whether the next Adhan is set, and try every alert, from **Settings → More** |
 
 ---
 
@@ -104,7 +104,13 @@ The app automatically applies the correct text direction:
 For the full-screen Adhan to appear automatically on TV, grant the **"Display over other apps"** permission when prompted on first launch. Without this, Android 10 and newer restrict opening the screen from the background.
 
 ### Waking from standby
-At prayer time the app asks the TV to turn its screen on. Whether this works from standby depends on the TV model and its power settings, and it has not been confirmed on a real TV yet.
+At prayer time the Adhan turns a sleeping TV on. Reminders and the iqama do not. This has been confirmed on a TCL TV with Android 12; other models may differ. A TV that is fully powered off cannot be woken by an app.
+
+### Always running
+On a TV the app stays running in the background, so that no Adhan is missed. After a power cut it comes back by itself, about a minute after the TV has started. TCL TVs need two switches for this, **"Allow app to auto-start"** and **"Allow app associative start"**. The app asks for them, and `run-on-tv.bat` sets them.
+
+### Kids' profile
+While a Google TV kids' profile is open, there is no Adhan, because Google TV suspends the app.
 
 ### Screensaver
 Open **Settings → Language & Display → TV Screensaver** and choose Mawaqeeti in the TV's screensaver settings. If the TV has no such page, run `run-on-tv.bat` once. If the TV accepts the permission it grants, a switch appears in the same place.

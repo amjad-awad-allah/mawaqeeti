@@ -29,11 +29,14 @@
          also hide the app from TVs without a microphone on Google Play. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
 
-    <!-- Lets AppPermissions check whether this device has the "Turn screen on" settings page -->
+    <!-- Lets AppPermissions check whether this device has the "Turn screen on" page and TCL's auto-start page -->
     <queries>
         <intent>
             <action android:name="android.settings.TURN_SCREEN_ON_SETTINGS" />
             <data android:scheme="package" />
+        </intent>
+        <intent>
+            <action android:name="com.tcl.guard.action.PermissionShield" />
         </intent>
     </queries>
 
@@ -85,7 +88,7 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
-        <!-- Keeps the TV awake for the last minutes before the adhan -->
+        <!-- Keeps the app alive on a TV, and the TV awake for the last minutes before the adhan -->
         <service
             android:name=".notification.WakeGuardService"
             android:exported="false"

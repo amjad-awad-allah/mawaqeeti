@@ -19,7 +19,7 @@ import com.amjad.mawaqeeti.util.LocaleUtils
 /** What one alarm should show and play. */
 data class PrayerAlert(
     val prayerKey: String,
-    /** Which phase rang (60, 30, 15, 5, 0 or [AlarmPlanner.IQAMA]). Picks the sound. */
+    /** Which alarm rang: minutes before the prayer, 0 for the adhan, or [AlarmPlanner.IQAMA]. */
     val phase: Int,
     /** Real minutes left, which can be less than [phase] if the device woke up late. */
     val minutesLeft: Int,
@@ -90,7 +90,6 @@ object PrayerNotifications {
         val strings = LocaleUtils.applyLanguage(context, alert.langCode)
         createChannels(context, strings)
 
-        val prayerName = LocaleUtils.getPrayerDisplayName(strings, alert.prayerKey)
         val target = if (alert.isAdhan || alert.isIqama) {
             AdhanActivity.intent(context, alert.prayerKey, alert.isIqama)
         } else {
@@ -111,18 +110,8 @@ object PrayerNotifications {
 
         val builder = NotificationCompat.Builder(context, if (withSound) CHANNEL_FALLBACK else CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(
-                if (alert.isAdhan) strings.getString(R.string.notif_title_now, prayerName)
-                else if (alert.isIqama) strings.getString(R.string.notif_title_iqama, prayerName)
-                else if (alert.isFriday) strings.getString(R.string.notif_title_friday)
-                else strings.getString(R.string.notif_title_upcoming, prayerName)
-            )
-            .setContentText(
-                if (alert.isAdhan) strings.getString(R.string.notif_desc_now)
-                else if (alert.isIqama) strings.getString(R.string.iqama_desc)
-                else if (alert.isFriday) strings.getString(R.string.notif_desc_friday, alert.minutesLeft.toString())
-                else strings.getString(R.string.notif_desc_upcoming, alert.minutesLeft.toString())
-            )
+            .setContentTitle(title(strings, alert))
+            .setContentText(text(strings, alert))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -135,6 +124,25 @@ object PrayerNotifications {
         if (withSound) builder.setSound(adhanUri(context))
         if (fullScreen) builder.setFullScreenIntent(openIntent, true)
         return builder.build()
+    }
+
+    /** @param strings a context in the language of the alert. */
+    fun title(strings: Context, alert: PrayerAlert): String {
+        val prayerName = LocaleUtils.getPrayerDisplayName(strings, alert.prayerKey)
+        return when {
+            alert.isAdhan -> strings.getString(R.string.notif_title_now, prayerName)
+            alert.isIqama -> strings.getString(R.string.notif_title_iqama, prayerName)
+            alert.isFriday -> strings.getString(R.string.notif_title_friday)
+            else -> strings.getString(R.string.notif_title_upcoming, prayerName)
+        }
+    }
+
+    /** @param strings a context in the language of the alert. */
+    fun text(strings: Context, alert: PrayerAlert): String = when {
+        alert.isAdhan -> strings.getString(R.string.notif_desc_now)
+        alert.isIqama -> strings.getString(R.string.iqama_desc)
+        alert.isFriday -> strings.getString(R.string.notif_desc_friday, alert.minutesLeft.toString())
+        else -> strings.getString(R.string.notif_desc_upcoming, alert.minutesLeft.toString())
     }
 
     private fun createChannels(context: Context, strings: Context) {

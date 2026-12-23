@@ -27,10 +27,17 @@ class AlarmPlannerTest {
         var now = at("2026-12-22T00:00")
         repeat(48 * 4) {
             val plan = AlarmPlanner.plan(prayers, now)
-            assertEquals(25, plan.size)
+            assertEquals(11, plan.size)
             assertTrue(plan.all { it.at.isAfter(now) })
             now = now.plusMinutes(15)
         }
+    }
+
+    @Test
+    fun oneReminderPerPrayerAndOneMoreForFriday() {
+        val phases = AlarmPlanner.plan(prayers, at("2026-12-22T00:00")).groupBy({ it.prayerKey }, { it.minutesBefore })
+        listOf("Fajr", "Asr", "Maghrib", "Isha").forEach { assertEquals(listOf(15, 0), phases[it]) }
+        assertEquals(listOf(60, 15, 0), phases["Dhuhr"])
     }
 
     @Test
@@ -64,9 +71,9 @@ class AlarmPlannerTest {
 
     @Test
     fun reminderCanFallOnTheEveningBefore() {
-        val early = listOf(PrayerTime("Fajr", "00:30"))
-        assertEquals(at("2026-06-20T23:30"), AlarmPlanner.plan(early, at("2026-06-20T20:00")).time("Fajr", 60))
-        assertEquals(at("2026-06-21T23:30"), AlarmPlanner.plan(early, at("2026-06-20T23:45")).time("Fajr", 60))
+        val early = listOf(PrayerTime("Fajr", "00:10"))
+        assertEquals(at("2026-06-20T23:55"), AlarmPlanner.plan(early, at("2026-06-20T20:00")).time("Fajr", 15))
+        assertEquals(at("2026-06-21T23:55"), AlarmPlanner.plan(early, at("2026-06-20T23:58")).time("Fajr", 15))
     }
 
     @Test
@@ -76,7 +83,7 @@ class AlarmPlannerTest {
         assertEquals(at("2026-12-23T05:56"), plan.time("Fajr", 15))
     }
 
-    /** What is planned when the first Fajr reminder fires and today's times are not fetched yet. */
+    /** What is planned when the Fajr reminder fires and today's times are not fetched yet. */
     private fun planWithYesterdaysTimes(yesterdayFajr: String, todayFajr: String, now: String): List<PlannedAlarm> {
         val stored = Timings(yesterdayFajr, "13:30", "17:00", "20:00", "21:50")
         val timings = AlarmPlanner.timingsForToday(stored, nextDayFajr = todayFajr, storedForToday = false)
@@ -85,14 +92,14 @@ class AlarmPlannerTest {
 
     @Test
     fun fajrReminderDoesNotRepeatBeforeTodaysTimesAreFetched() {
-        val plan = planWithYesterdaysTimes("05:11", "05:10", now = "2027-04-02T04:10")
-        assertEquals(at("2027-04-03T04:10"), plan.time("Fajr", 60))
+        val plan = planWithYesterdaysTimes("05:11", "05:10", now = "2027-04-02T04:55")
+        assertEquals(at("2027-04-03T04:55"), plan.time("Fajr", 15))
         assertEquals(at("2027-04-02T05:10"), plan.time("Fajr", 0))
     }
 
     @Test
     fun fajrIsNotEarlyBeforeTodaysTimesAreFetched() {
-        val plan = planWithYesterdaysTimes("05:10", "05:12", now = "2027-09-10T04:12")
+        val plan = planWithYesterdaysTimes("05:10", "05:12", now = "2027-09-10T04:57")
         assertEquals(at("2027-09-10T05:12"), plan.time("Fajr", 0))
     }
 

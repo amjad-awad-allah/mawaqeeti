@@ -7,7 +7,6 @@ import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -101,7 +100,11 @@ class AdhanService : Service() {
 
     private fun startPlayer(alert: PrayerAlert) {
         val started = soundsFor(alert).any(::tryPlay)
-        if (started) watchPlayer(secondsStopped = 0) else finishPlayback()
+        if (!started) {
+            finishPlayback()
+            return
+        }
+        watchPlayer(secondsStopped = 0)
     }
 
     /**
@@ -160,13 +163,7 @@ class AdhanService : Service() {
         }
         // A chime of its own, so that nobody takes it for the adhan or a reminder
         AlarmPlanner.IQAMA -> listOfNotNull(IqamaChime.file(this)?.let(Uri::fromFile), raw(R.raw.bill))
-        15 -> listOf(raw(R.raw.notime))
-        60, 30 -> listOf(raw(R.raw.bill))
-        // Many TVs have no default notification sound
-        else -> listOfNotNull(
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
-            raw(R.raw.bill)
-        )
+        else -> listOf(raw(R.raw.bill))
     }
 
     private fun raw(id: Int): Uri = Uri.parse("android.resource://$packageName/$id")

@@ -72,7 +72,7 @@
     <string name="guard_waiting">Waiting for the %1$s adhan</string>
     <string name="channel_desc">Notification channel for prayer times alerts</string>
     <string name="notif_title_now">It is now time for %1$s Adhan</string>
-    <string name="notif_title_upcoming">Reminder: %1$s is approaching</string>
+    <string name="notif_title_upcoming">%1$s adhan is near</string>
     <string name="notif_desc_now">May Allah reward you</string>
     <string name="notif_desc_upcoming">%1$s minutes remaining until Adhan</string>
     <string name="adhan_time_now">It is now time for the Adhan of</string>
@@ -112,6 +112,8 @@
     <string name="permission_full_screen_desc">Allow full-screen notifications so that the Adhan screen can open at prayer time.</string>
     <string name="permission_wake_screen_title">Wake Screen Permission</string>
     <string name="permission_wake_screen_desc">Allow \"Turn screen on\" so that the TV can wake up from standby at prayer time.</string>
+    <string name="permission_auto_start_title">Auto-Start Permission</string>
+    <string name="permission_auto_start_desc">This TV closes apps in standby. On the next page, choose this app under \"App Auto-Start\" and allow both switches, so that the Adhan also plays then and after a power cut.</string>
 
     <!-- City, notices, iqama, Ramadan, settings groups and welcome -->
     <string name="choose_city">Choose your city</string>

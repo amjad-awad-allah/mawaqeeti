@@ -72,7 +72,7 @@
     <string name="guard_waiting">بانتظار أذان %1$s</string>
     <string name="channel_desc">قناة تنبيهات مواقيت الصلاة</string>
     <string name="notif_title_now">حان الآن وقت أذان %1$s</string>
-    <string name="notif_title_upcoming">تنبيه اقتراب صلاة %1$s</string>
+    <string name="notif_title_upcoming">اقترب أذان %1$s</string>
     <string name="notif_desc_now">رفع الله قدرك في الدارين</string>
     <string name="notif_desc_upcoming">بقي %1$s دقيقة على الأذان</string>
     <string name="adhan_time_now">حان الآن موعد أذان</string>
@@ -112,6 +112,8 @@
     <string name="permission_full_screen_desc">اسمح بالإشعارات بملء الشاشة لتظهر شاشة الأذان عند موعد الصلاة.</string>
     <string name="permission_wake_screen_title">تصريح تشغيل الشاشة</string>
     <string name="permission_wake_screen_desc">اسمح بـ \"تشغيل الشاشة\" ليضيء التلفاز من وضع السكون عند موعد الصلاة.</string>
+    <string name="permission_auto_start_title">تصريح التشغيل التلقائي</string>
+    <string name="permission_auto_start_desc">هذا التلفاز يغلق التطبيقات في وضع السكون. في الصفحة التالية اختر هذا التطبيق من \"أذونات التشغيل التلقائي\" وفعّل الخيارين معًا، ليعمل الأذان حينها وبعد انقطاع الكهرباء أيضًا.</string>
 
     <!-- City, notices, iqama, Ramadan, settings groups and welcome -->
     <string name="choose_city">اختر مدينتك</string>

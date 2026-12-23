@@ -1,5 +1,6 @@
 package com.amjad.mawaqeeti.ui.test
 
+import android.app.AlarmManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -13,6 +14,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -25,8 +28,18 @@ import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.notification.AlarmPlanner
 import com.amjad.mawaqeeti.notification.AlarmReceiver
 import com.amjad.mawaqeeti.notification.NotificationScheduler
+import com.amjad.mawaqeeti.notification.PrayerAlert
+import com.amjad.mawaqeeti.notification.ReminderBanner
+import com.amjad.mawaqeeti.notification.WakeGuardService
 import com.amjad.mawaqeeti.ui.components.*
+import com.amjad.mawaqeeti.util.AppPermissions
 import com.amjad.mawaqeeti.util.LocaleUtils
+import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val Prayers = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +73,10 @@ fun TestScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            LabState()
+
+            Divider(color = Color.White.copy(alpha = 0.1f))
+
             TestSection(
                 title = stringResource(R.string.lab_now),
                 description = stringResource(R.string.lab_now_sub)
@@ -69,6 +86,25 @@ fun TestScreen(onBack: () -> Unit) {
                 SmallTestButton(stringResource(R.string.lab_now_adhan), Modifier.weight(1f)) { triggerTestAlarm(context, "Fajr", 0) }
                 SmallTestButton(stringResource(R.string.lab_now_hour_late), Modifier.weight(1f)) { triggerTestAlarm(context, "Dhuhr", 0, System.currentTimeMillis() - 3600000) }
                 SmallTestButton(stringResource(R.string.lab_now_two_minutes_late), Modifier.weight(1f)) { triggerTestAlarm(context, "Asr", 0, System.currentTimeMillis() - 120000) }
+            }
+
+            Text(stringResource(R.string.lab_now_each), color = Color.Gray, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Prayers.forEach { key ->
+                    SmallTestButton(LocaleUtils.getPrayerDisplayName(context, key), Modifier.weight(1f)) {
+                        triggerTestAlarm(context, key, 0)
+                    }
+                }
+            }
+
+            Text(stringResource(R.string.lab_message), color = Color.Gray, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallTestButton(stringResource(R.string.lab_message_reminder), Modifier.weight(1f)) {
+                    showMessage(context, "Isha", AlarmPlanner.REMINDER)
+                }
+                SmallTestButton(stringResource(R.string.lab_message_friday), Modifier.weight(1f)) {
+                    showMessage(context, "Dhuhr", AlarmPlanner.FRIDAY_REMINDER)
+                }
             }
 
             Divider(color = Color.White.copy(alpha = 0.1f))
@@ -93,7 +129,7 @@ fun TestScreen(onBack: () -> Unit) {
             TestButton(
                 text = stringResource(R.string.lab_reminder_15_10s),
                 icon = Icons.Default.Timer,
-                onClick = { scheduleTestAlarm(context, "Isha", 15, 10) }
+                onClick = { scheduleTestAlarm(context, "Isha", AlarmPlanner.REMINDER, 10) }
             )
 
             TestButton(
@@ -111,12 +147,6 @@ fun TestScreen(onBack: () -> Unit) {
                 }
             )
 
-            TestButton(
-                text = stringResource(R.string.lab_reminder_60_10s),
-                icon = Icons.Default.Timer,
-                onClick = { scheduleTestAlarm(context, "Fajr", 60, 10) }
-            )
-
             Divider(color = Color.White.copy(alpha = 0.1f), modifier = Modifier.padding(vertical = 8.dp))
 
             Text(
@@ -127,6 +157,36 @@ fun TestScreen(onBack: () -> Unit) {
             )
         }
     }
+}
+
+/** What the system knows, not what the app has planned, because that is what will ring. */
+@Composable
+private fun LabState() {
+    val context = LocalContext.current
+    val lines by produceState(stateLines(context)) {
+        while (true) {
+            delay(2_000L)
+            value = stateLines(context)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.lab_state), color = Color(0xFF64FFDA), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        lines.forEach { Text(it, color = Color.White, fontSize = 14.sp) }
+    }
+}
+
+private fun stateLines(context: Context): List<String> {
+    val next = (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock
+        ?.takeIf { it.showIntent?.creatorPackage == context.packageName }
+        ?.let { Instant.ofEpochMilli(it.triggerTime).atZone(ZoneId.systemDefault()) }
+    val missing = AppPermissions.missing(context, isTv = true).size
+    return listOf(
+        if (next == null) context.getString(R.string.lab_state_no_adhan)
+        else context.getString(R.string.lab_state_adhan, next.format(DateTimeFormatter.ofPattern("HH:mm"))),
+        context.getString(if (WakeGuardService.isRunning) R.string.lab_state_guard else R.string.lab_state_no_guard),
+        if (missing == 0) context.getString(R.string.lab_state_permissions)
+        else context.getString(R.string.lab_state_missing, missing.toString())
+    )
 }
 
 @Composable
@@ -149,6 +209,12 @@ fun SmallTestButton(text: String, modifier: Modifier, onClick: () -> Unit) {
 
 private fun triggerTestAlarm(context: Context, prayerKey: String, minutesBefore: Int, scheduledTime: Long = System.currentTimeMillis()) {
     context.sendBroadcast(AlarmReceiver.intent(context, prayerKey, minutesBefore, scheduledTime))
+}
+
+private fun showMessage(context: Context, prayerKey: String, phase: Int) {
+    val language = context.resources.configuration.locales[0].language
+    val isFriday = phase == AlarmPlanner.FRIDAY_REMINDER
+    ReminderBanner.show(context, PrayerAlert(prayerKey, phase, minutesLeft = phase, langCode = language, isFriday = isFriday))
 }
 
 private fun scheduleTestAlarm(context: Context, prayerKey: String, minutesBefore: Int, secondsDelayed: Int) {

@@ -21,8 +21,14 @@ data class PlannedAlarm(
  */
 object AlarmPlanner {
 
-    /** Alert phases in minutes before the prayer. 0 is the adhan itself. */
-    val PHASES = listOf(60, 30, 15, 5, 0)
+    /**
+     * Minutes from the only reminder to the prayer. A TV in standby needs an alarm in these last
+     * minutes, see [WakeGuardService], so do not move it further away from the prayer.
+     */
+    const val REMINDER = 15
+
+    /** Minutes from the reminder of the Friday prayer to Dhuhr. Planned every day, shown on Fridays. */
+    const val FRIDAY_REMINDER = 60
 
     /** Stands for the iqama in [PlannedAlarm.minutesBefore]. It comes after the adhan, not before. */
     const val IQAMA = -1
@@ -47,7 +53,8 @@ object AlarmPlanner {
         tomorrowFajr: String? = null,
         iqamaMinutes: Map<String, Int> = emptyMap()
     ): List<PlannedAlarm> = prayers.flatMap { prayer ->
-        val alarms = PHASES.map { phase ->
+        val phases = if (prayer.key == "Dhuhr") listOf(FRIDAY_REMINDER, REMINDER, 0) else listOf(REMINDER, 0)
+        val alarms = phases.map { phase ->
             PlannedAlarm(prayer.key, phase, nextOccurrence(prayer, phase, now, tomorrowFajr))
         }
         val iqama = iqamaMinutes[prayer.key]?.takeIf { it > 0 }?.let { minutes ->
@@ -64,7 +71,7 @@ object AlarmPlanner {
     ): LocalDateTime {
         val today = now.toLocalDate()
         // Day +2 is needed when a reminder falls on the evening before the prayer
-        // (Fajr at 00:30 has its 60-minute reminder at 23:30), and yesterday when the iqama
+        // (Fajr at 00:10 has its reminder at 23:55), and yesterday when the iqama
         // falls after midnight.
         return (-1L..2L)
             .map { today.plusDays(it) }

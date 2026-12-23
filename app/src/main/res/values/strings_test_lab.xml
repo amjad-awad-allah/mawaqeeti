@@ -1,18 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="lab_state">Ready for the next adhan?</string>
+    <string name="lab_state_adhan">Next adhan set in the system: %1$s</string>
+    <string name="lab_state_no_adhan">⚠️ No adhan is set in the system</string>
+    <string name="lab_state_guard">The background service is running</string>
+    <string name="lab_state_no_guard">⚠️ The background service is not running</string>
+    <string name="lab_state_permissions">No permission is missing</string>
+    <string name="lab_state_missing">⚠️ Missing permissions: %1$s</string>
     <string name="lab_now">1. Right now</string>
     <string name="lab_now_sub">The alert comes at once, while the app is open</string>
     <string name="lab_now_adhan">Adhan</string>
     <string name="lab_now_hour_late">1 hour late</string>
     <string name="lab_now_two_minutes_late">2 minutes late</string>
+    <string name="lab_now_each">The adhan of each prayer, with the sound chosen for it</string>
+    <string name="lab_message">The message on the screen, without sound</string>
+    <string name="lab_message_reminder">Before the adhan</string>
+    <string name="lab_message_friday">Before the Friday prayer</string>
     <string name="lab_later">2. Scheduled</string>
     <string name="lab_later_sub">Press a button, then close the app or turn the screen off</string>
     <string name="lab_adhan_10s">Adhan in 10 seconds</string>
     <string name="lab_iqama_10s">Iqama in 10 seconds</string>
     <string name="lab_reminder_15_10s">15-minute reminder in 10 seconds</string>
     <string name="lab_adhan_9m">Adhan in 9 minutes</string>
-    <string name="lab_adhan_30m">Adhan in 30 minutes, with its reminders (turn the TV off after pressing)</string>
+    <string name="lab_adhan_30m">Adhan in 30 minutes, with its reminder (turn the TV off after pressing)</string>
     <string name="lab_adhan_30m_done">Adhan test in 30 minutes. Turn the TV off now.</string>
-    <string name="lab_reminder_60_10s">One-hour reminder in 10 seconds</string>
-    <string name="lab_tip">💡 After pressing a scheduled test, go to the home screen or lock the device to see the alert arrive in the background.</string>
+    <string name="lab_tip">💡 After pressing a scheduled test, go to the home screen or turn the screen off to see the alert arrive in the background.</string>
 </resources>

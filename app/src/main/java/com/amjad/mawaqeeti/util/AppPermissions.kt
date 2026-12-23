@@ -25,7 +25,10 @@ enum class AppPermission {
 
     /** The system opens the adhan screen for us. Only of use when [OVERLAY] is missing. */
     FULL_SCREEN,
-    WAKE_SCREEN
+    WAKE_SCREEN,
+
+    /** TCL TVs only: lets the system start the app again after it was closed, and after a power cut. */
+    AUTO_START
 }
 
 /** The single place that knows which permissions are missing and how to ask for them. */
@@ -34,6 +37,10 @@ object AppPermissions {
     // Not in the SDK, but declared by the Android settings app. Many TVs do not have the page.
     private const val ACTION_TURN_SCREEN_ON_SETTINGS = "android.settings.TURN_SCREEN_ON_SETTINGS"
     private const val OP_TURN_SCREEN_ON = "android:turn_screen_on"
+
+    // Added to Android by TCL. The first one is for a boot, the second one for the app's own alarms.
+    private const val ACTION_TCL_PERMISSIONS = "com.tcl.guard.action.PermissionShield"
+    private val AUTO_START_OPS = listOf("android:auto_start", "android:assoc_start")
 
     /** @param isTv see DataStoreManager.tvMode */
     fun missing(context: Context, isTv: Boolean): List<AppPermission> =
@@ -58,6 +65,9 @@ object AppPermissions {
             AppPermission.WAKE_SCREEN -> isTv && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
                 !canWakeScreen(context) &&
                 wakeScreenIntent(context).resolveActivity(context.packageManager) != null
+
+            AppPermission.AUTO_START -> isTv && AUTO_START_OPS.any { isOpAllowed(context, it) == false } &&
+                Intent(ACTION_TCL_PERMISSIONS).resolveActivity(context.packageManager) != null
         }
     }
 
@@ -80,6 +90,7 @@ object AppPermissions {
             )
             AppPermission.FULL_SCREEN -> listOf(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, app))
             AppPermission.WAKE_SCREEN -> listOf(wakeScreenIntent(context))
+            AppPermission.AUTO_START -> listOf(Intent(ACTION_TCL_PERMISSIONS))
         }
         // Not every TV has every page, and opening a missing one would crash
         return (intents + appDetails).any { intent ->
@@ -92,10 +103,12 @@ object AppPermissions {
     private fun wakeScreenIntent(context: Context) =
         Intent(ACTION_TURN_SCREEN_ON_SETTINGS, Uri.parse("package:${context.packageName}"))
 
-    private fun canWakeScreen(context: Context): Boolean = runCatching {
+    private fun canWakeScreen(context: Context): Boolean = isOpAllowed(context, OP_TURN_SCREEN_ON) == true
+
+    /** @return null if this device does not know [op], for which Android throws an exception. */
+    @Suppress("DEPRECATION") // its replacement only exists since Android 10
+    private fun isOpAllowed(context: Context, op: String): Boolean? = runCatching {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-            appOps.unsafeCheckOpNoThrow(OP_TURN_SCREEN_ON, Process.myUid(), context.packageName) ==
-            AppOpsManager.MODE_ALLOWED
-    }.getOrDefault(false)
+        appOps.checkOpNoThrow(op, Process.myUid(), context.packageName) == AppOpsManager.MODE_ALLOWED
+    }.getOrNull()
 }
