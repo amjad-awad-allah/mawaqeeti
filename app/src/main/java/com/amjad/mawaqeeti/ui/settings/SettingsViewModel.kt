@@ -28,6 +28,7 @@ data class SettingsState(
     val method: Int = CalculationMethods.AUTO,
     val offsets: Map<String, Int> = emptyMap(),
     val iqamaMinutes: Map<String, Int> = Iqama.DEFAULT_MINUTES,
+    val iqamaReminder: Boolean = true,
     val sounds: Map<String, AdhanSound> = emptyMap(),
     val customAdhanName: String? = null,
     val notificationsEnabled: Boolean = true,
@@ -59,14 +60,15 @@ class SettingsViewModel @Inject constructor(
                 tvMode = tvMode
             )
         },
-        combine(dataStore.prayerOffsets, dataStore.iqamaMinutes, ::Pair),
+        combine(dataStore.prayerOffsets, dataStore.iqamaMinutes, dataStore.iqamaReminder, ::Triple),
         combine(dataStore.adhanSounds, dataStore.customAdhanName, ::Pair),
         combine(dataStore.notificationsEnabled, dataStore.adhanEnabled, dataStore.fridayReminder, ::Triple),
         dataStore.ramadanMode
-    ) { base, (offsets, iqama), (sounds, customName), (notifications, adhan, friday), ramadan ->
+    ) { base, (offsets, iqama, iqamaReminder), (sounds, customName), (notifications, adhan, friday), ramadan ->
         base.copy(
             offsets = offsets,
             iqamaMinutes = iqama,
+            iqamaReminder = iqamaReminder,
             sounds = sounds,
             customAdhanName = customName,
             notificationsEnabled = notifications,
@@ -88,6 +90,7 @@ class SettingsViewModel @Inject constructor(
 
     fun changeIqama(prayer: String, by: Int) = save {
         dataStore.setIqamaMinutes(prayer, (dataStore.iqamaMinutes.first()[prayer] ?: 0) + by)
+        alarms.rescheduleFromCache()
     }
 
     /** Goes to the next sound. The user's own recording is only offered once there is one. */
@@ -121,6 +124,7 @@ class SettingsViewModel @Inject constructor(
 
     fun setNotificationsEnabled(enabled: Boolean) = save { dataStore.setNotificationsEnabled(enabled) }
     fun setAdhanEnabled(enabled: Boolean) = save { dataStore.setAdhanEnabled(enabled) }
+    fun setIqamaReminder(enabled: Boolean) = save { dataStore.setIqamaReminder(enabled) }
     fun setFridayReminder(enabled: Boolean) = save { dataStore.setFridayReminder(enabled) }
     fun setRamadanMode(mode: RamadanMode) = save { dataStore.setRamadanMode(mode) }
     fun setBackgroundMode(mode: String) = save { dataStore.setLavaMode(mode) }

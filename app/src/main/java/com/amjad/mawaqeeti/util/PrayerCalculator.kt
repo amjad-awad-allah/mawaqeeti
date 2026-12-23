@@ -71,23 +71,14 @@ object PrayerCalculator {
         return null
     }
 
-    fun calculateTimeRemaining(prayerTime: String, isNextDay: Boolean): String {
-        val now = LocalTime.now()
-        val target = LocalTime.parse(prayerTime, formatter)
-
-        val duration = if (isNextDay) {
-            val untilMidnight = Duration.between(now, LocalTime.MAX).plusSeconds(1)
-            val fromMidnight = Duration.between(LocalTime.MIN, target)
-            untilMidnight.plus(fromMidnight)
-        } else {
-            Duration.between(now, target)
-        }
-
-        val hours = duration.toHours()
-        val minutes = duration.toMinutes() % 60
-        val seconds = duration.seconds % 60
-
-        return String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+    fun calculateTimeRemaining(
+        prayerTime: String,
+        isNextDay: Boolean,
+        now: LocalTime = LocalTime.now()
+    ): String {
+        val untilTarget = Duration.between(now, LocalTime.parse(prayerTime, formatter))
+        val total = (if (isNextDay) untilTarget.plusDays(1) else untilTarget).seconds.coerceAtLeast(0)
+        return String.format(Locale.US, "%02d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
     }
 
     fun getProgress(prayerStates: Map<*, *>): Int {

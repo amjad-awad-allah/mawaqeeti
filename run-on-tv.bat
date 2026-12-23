@@ -11,6 +11,7 @@ set "APP=com.amjad.mawaqeeti"
 set "APK=app\build\outputs\apk\debug\app-debug.apk"
 set "SELF=%~f0"
 set "PICK=%TEMP%\mawaqeeti-tv-%RANDOM%%RANDOM%.txt"
+set "LOG=%PICK%.log"
 title Mawaqeeti - run on TV
 
 rem This file must stay in the project folder, next to gradlew.bat
@@ -88,18 +89,52 @@ echo [3/4] Installing on the TV ...
 "%ADB%" -s %TV% install -r "%APK%"
 if errorlevel 1 goto install_failed
 
+rem A TV can say Success and still not show the app, for example after it was deleted
+rem from the TV in one profile only. So ask whether the profile in use really has it.
+call :check_app
+if defined HAS_APP goto app_ok
+echo       The TV said Success but does not show the app. Repairing ...
+"%ADB%" -s %TV% shell "cmd package install-existing --user $(am get-current-user) %APP%"
+call :check_app
+if defined HAS_APP goto app_ok
+echo.
+echo       The TV may still keep a hidden old copy of the app.
+echo       Press any key to remove it completely and install again.
+echo       This resets the app's settings on this TV. Close this window to stop.
+pause >nul
+"%ADB%" -s %TV% uninstall %APP%
+"%ADB%" -s %TV% install "%APK%"
+if errorlevel 1 goto install_failed
+call :check_app
+if not defined HAS_APP goto not_visible
+:app_ok
+
 rem Allow the full-screen Adhan (Display over other apps)
 "%ADB%" -s %TV% shell appops set %APP% SYSTEM_ALERT_WINDOW allow
 rem Let the app make itself the screensaver, for TVs without a settings page for it
-"%ADB%" -s %TV% shell pm grant %APP% android.permission.WRITE_SECURE_SETTINGS >nul 2>nul
+"%ADB%" -s %TV% shell "pm grant --user $(am get-current-user) %APP% android.permission.WRITE_SECURE_SETTINGS" >nul 2>nul
 if errorlevel 1 echo       Note: this TV did not allow the screensaver button. Everything else works.
 rem Let the app wake the screen on Android 14 and newer. Older TVs may not know it, which is fine
 "%ADB%" -s %TV% shell appops set %APP% TURN_SCREEN_ON allow >nul 2>nul
 
 echo.
 echo [4/4] Starting the app ...
-"%ADB%" -s %TV% shell am start -n %APP%/.ui.MainActivity
-if errorlevel 1 goto start_failed
+set /a TRIES=0
+:start_app
+rem "am start" can report success even when it prints an error, so read what it prints
+"%ADB%" -s %TV% shell am start -n %APP%/.ui.MainActivity >"%LOG%" 2>&1
+findstr /c:"Starting:" "%LOG%" >nul
+if errorlevel 1 goto start_retry
+findstr /i /c:"Error" "%LOG%" >nul
+if errorlevel 1 goto started
+:start_retry
+set /a TRIES+=1
+if %TRIES% geq 5 goto start_failed
+echo       The TV is not ready to open it yet, trying again ...
+ping -n 4 127.0.0.1 >nul
+goto start_app
+:started
+del "%LOG%" 2>nul
 
 echo.
 echo DONE. The app should be open on the TV.
@@ -140,13 +175,33 @@ goto fail
 :install_failed
 echo ERROR: Install failed. See the message above.
 goto fail
+:not_visible
+echo.
+echo ERROR: The TV accepted the app but still does not show it.
+goto details
 :start_failed
-echo ERROR: The app was installed but did not start. Open it from the TV.
+echo.
+echo ERROR: The app was installed but did not start. Try to open it from the TV.
+:details
+echo ----- Details, copy these lines if you ask for help -----
+type "%LOG%"
+"%ADB%" -s %TV% shell "echo Android $(getprop ro.build.version.release), $(getprop ro.product.manufacturer) $(getprop ro.product.model), profile $(am get-current-user)"
+"%ADB%" -s %TV% shell "pm path %APP%; dumpsys package %APP% | grep -E 'User [0-9]+:|lastUpdateTime'; pm list users | grep -c UserInfo"
+echo ---------------------------------------------------------
 goto fail
 :fail
+if exist "%LOG%" del "%LOG%"
 echo.
 pause
 exit /b 1
+
+rem Sets HAS_APP if the TV profile in use has the app
+:check_app
+set "HAS_APP="
+"%ADB%" -s %TV% shell "pm list packages --user $(am get-current-user) %APP%" >"%LOG%" 2>&1
+findstr /c:"package:%APP%" "%LOG%" >nul
+if not errorlevel 1 set "HAS_APP=1"
+exit /b 0
 
 rem Sets JDK to the folder of an installed Java 17 JDK, or leaves it empty
 :find_jdk

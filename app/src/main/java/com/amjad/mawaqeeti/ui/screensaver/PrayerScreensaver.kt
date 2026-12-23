@@ -22,9 +22,9 @@ import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.PrayerTime
 import com.amjad.mawaqeeti.ui.components.lastUpdateText
 import com.amjad.mawaqeeti.util.LocaleUtils
+import com.amjad.mawaqeeti.util.hijriDateText
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
-import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -120,11 +120,9 @@ private fun ClockColumn(
         val comma = if (locale.language == "ar") "،" else ","
         DateTimeFormatter.ofPattern("EEEE$comma d MMMM yyyy", locale)
     }
-    val hijriFormatter = remember(locale) { DateTimeFormatter.ofPattern("d MMMM yyyy", locale) }
     val today = now.toLocalDate()
-    val hijriDate = remember(today, locale) {
-        runCatching { HijrahDate.from(today).format(hijriFormatter) }.getOrNull()
-    }
+    val context = LocalContext.current
+    val hijriDate = remember(today, context) { hijriDateText(context, today) }
 
     Column(modifier, horizontalAlignment = alignment) {
         ScaledText(

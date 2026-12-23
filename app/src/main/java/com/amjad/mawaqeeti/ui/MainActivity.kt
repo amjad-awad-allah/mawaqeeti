@@ -94,6 +94,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // recreate() after a language change keeps the old window, with the old direction
+        window.decorView.layoutDirection = resources.configuration.layoutDirection
         
         val dataStore = DataStoreManager(this)
         runBlocking {
@@ -256,6 +258,6 @@ fun MawaqeetiNavigation(
             }
         }
         composable("test_screen") { TestScreen(onBack = leave("test_screen")) }
-        composable("dashboard") { DashboardScreen(onBack = leave("dashboard")) }
+        composable("dashboard") { DashboardScreen(isTv = isTV, onBack = leave("dashboard")) }
     }
 }

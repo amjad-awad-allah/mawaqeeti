@@ -48,7 +48,7 @@
 
     <!-- Toast messages -->
     <string name="alarm_scheduled">تم جدولة التنبيه: %1$s</string>
-    <string name="test_alarm_scheduled">تم جدولة اختبار: %1$s بعد %2$d ث</string>
+    <string name="test_alarm_scheduled">تم جدولة اختبار: %1$s بعد %2$s ث</string>
 
     <!-- Additional Localization Strings -->
     <string name="test_lab_title">مختبر الاختبار 🧪</string>
@@ -68,11 +68,13 @@
     <string name="channel_15_mins">تنبيهات (15 دقيقة)</string>
     <string name="channel_adhan_full">تنبيه الأذان (الكامل)</string>
     <string name="channel_default">تنبيهات الأذان</string>
+    <string name="channel_guard">الاستعداد للأذان</string>
+    <string name="guard_waiting">بانتظار أذان %1$s</string>
     <string name="channel_desc">قناة تنبيهات مواقيت الصلاة</string>
     <string name="notif_title_now">حان الآن وقت أذان %1$s</string>
     <string name="notif_title_upcoming">تنبيه اقتراب صلاة %1$s</string>
     <string name="notif_desc_now">رفع الله قدرك في الدارين</string>
-    <string name="notif_desc_upcoming">بقي %1$d دقيقة على الأذان</string>
+    <string name="notif_desc_upcoming">بقي %1$s دقيقة على الأذان</string>
     <string name="adhan_time_now">حان الآن موعد أذان</string>
     <string name="close_alert">إغلاق التنبيه</string>
     
@@ -87,7 +89,7 @@
     <string name="bg_mode_label">نمط الخلفية: %1$s</string>
     <string name="bg_mode_dynamic">تفاعلي (حسب وقت الصلاة)</string>
     <string name="bg_mode_lavalamp">مصباح اللافا (Lava Lamp)</string>
-    <string name="dashboard_hint">انقر في أي مكان لإظهار أدوات التحكم</string>
+    <string name="dashboard_hint">المس الشاشة لإظهار أدوات التحكم  ·  الرجوع مرتين للخروج</string>
     <string name="close_dashboard">إغلاق لوحة العرض</string>
 
     <!-- System Screensaver -->
@@ -119,7 +121,7 @@
     <string name="no_city_found">لم نجد المدينة. جرّب كتابة أخرى أو مدينة أكبر قريبة منك.</string>
     <string name="city_saved">تم حفظ المدينة: %1$s</string>
     <string name="change_city">اضغط لتغيير المدينة</string>
-    <string name="detect_failed">تعذّر على هذا الجهاز تحديد موقعه. ابحث عن مدينتك بدلاً من ذلك.</string>
+    <string name="detect_failed">تعذّر تحديد موقعك. تحقق من الإنترنت أو ابحث عن مدينتك.</string>
     <string name="key_space">مسافة</string>
     <string name="key_clear">مسح الكل</string>
     <string name="key_backspace">حذف آخر حرف</string>
@@ -191,7 +193,7 @@
     <string name="friday_reminder">تذكير صلاة الجمعة</string>
     <string name="friday_reminder_sub">قبل الصلاة بساعة. يجب أن تكون التنبيهات مفعّلة.</string>
     <string name="notif_title_friday">اقتربت صلاة الجمعة</string>
-    <string name="notif_desc_friday">بقي %1$d دقيقة. لا تنسَ سورة الكهف والصلاة على النبي ﷺ</string>
+    <string name="notif_desc_friday">بقي %1$s دقيقة. لا تنسَ سورة الكهف والصلاة على النبي ﷺ</string>
     <string name="mode_still">خلفية ثابتة (للأجهزة الأبطأ)</string>
     <string name="test_lab_sub">تجربة التنبيهات والأذان</string>
     <string name="data_sources">بيانات المدن من GeoNames.org برخصة CC BY 4.0، والمواقيت من Aladhan.com</string>
@@ -204,11 +206,20 @@
     <string name="welcome_finish">ابدأ</string>
     <string name="next">التالي</string>
     <string name="welcome_method_text">الخيار التلقائي مناسب لأغلب الناس. يمكنك تغييره لاحقاً من الإعدادات.</string>
-    <string name="get_current_location_sub">اختياري. يطلب إذن الموقع عند أول استعمال فقط.</string>
-    <string name="location_off">خدمة الموقع مطفأة على هذا الجهاز. شغّلها من إعدادات الجهاز أو ابحث عن مدينتك.</string>
+    <string name="get_current_location_sub">اختياري. يستخدم موقع الجهاز، أو اتصال الإنترنت إن لم يتوفر.</string>
     <string name="screensaver_use">استخدام مواقيتي كشاشة توقف</string>
     <string name="screensaver_use_sub">عند إيقافه تعود شاشة التوقف السابقة.</string>
     <string name="screensaver_show_now">عرض شاشة التوقف الآن</string>
     <string name="screensaver_cannot_show">لا يمكن تشغيلها من هنا على هذا التلفزيون. اترك التلفزيون دون استخدام لتظهر.</string>
     <string name="screensaver_refused">لم يقبل هذا التلفزيون التغيير.</string>
+    <string name="searching">جاري البحث…</string>
+    <string name="nearby_cities">اختر مدينتك من الأقرب إليك</string>
+    <string name="key_to_arabic">عربي</string>
+    <string name="key_to_english">إنجليزي</string>
+    <string name="dashboard_hint_tv">اضغط OK أو زر الرجوع لإظهار أدوات التحكم  ·  الرجوع مرتين للخروج</string>
+    <string name="notif_title_iqama">حان الآن وقت إقامة صلاة %1$s</string>
+    <string name="iqama_of">إقامة %1$s</string>
+    <string name="iqama_desc">قد قامت الصلاة</string>
+    <string name="iqama_reminder">تنبيه عند الإقامة</string>
+    <string name="iqama_reminder_sub">نغمة قصيرة مختلفة عن الأذان. يجب أن تكون التنبيهات مفعّلة.</string>
 </resources>

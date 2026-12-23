@@ -78,8 +78,94 @@ class CityIndexTest {
         }
     }
 
+    /** A small list, so that the order of the results is known. The biggest city comes first. */
+    private fun small(vararg cities: String) = CityIndex(
+        sequenceOf("Zone/A\tZone/B") + cities.asSequence().mapIndexed { i, keys ->
+            "City$i\t${if (i == 0) "مدينة" else ""}\tXX\t$i\t0\t${i % 2}\t$keys"
+        }
+    )
+
+    private fun CityIndex.names(query: String, limit: Int = 8) = search(query, limit).map { it.name }
+
+    @Test
+    fun namesThatStartWithTheQueryComeFirst() {
+        val cities = small("bad essen", "essen", "hessen", "essenheim|other")
+        assertEquals(listOf("City1", "City3", "City0"), cities.names("essen"))
+        assertEquals(listOf("City1"), cities.names("essen", limit = 1))
+        assertEquals(listOf("City1", "City3"), cities.names("essen", limit = 2))
+        assertEquals(listOf("City3"), cities.names("other"))
+    }
+
+    @Test
+    fun shortQueriesListTheUsualNamesFirst() {
+        assertTrue(index.search("d").all { it.name.startsWith("D") })
+        assertEquals("Dubai" to "AE", first("du"))
+        assertTrue(index.search("د").all { it.nameAr.startsWith("د") || it.nameAr.startsWith("الد") })
+        assertEquals("Mumbai" to "IN", first("bombaj"))
+    }
+
+    @Test
+    fun laterWordsAreLimitedToo() {
+        val cities = small("a new", "b new", "c new")
+        assertEquals(listOf("City0", "City1"), cities.names("new", limit = 2))
+    }
+
+    @Test
+    fun aSearchCanBeStopped() {
+        var seen = 0
+        small("one", "two", "three").search("x") { seen++ }
+        assertEquals(3, seen)
+        assertThrows(IllegalStateException::class.java) { small("one").search("x") { error("stop") } }
+    }
+
+    @Test
+    fun theArticleAloneIsNotDropped() {
+        val cities = small("الرياض", "العين", "رياض")
+        assertEquals(listOf("City0", "City1"), cities.names("ال"))
+        assertEquals(listOf("City0", "City2"), cities.names("الرياض"))
+        assertEquals(listOf("City0", "City2"), cities.names("رياض"))
+        assertEquals(listOf("City0", "City1"), cities.names("الر").plus(cities.names("الع")))
+    }
+
+    @Test
+    fun brokenLinesAreSkipped() {
+        val good = "Good\t\tXX\t1\t2\t1\tgood"
+        val index = CityIndex(
+            sequenceOf("Zone/A\tZone/B", "short\tline", "Bad\t\tXX\tnorth\t2\t0\tbad", "Bad\t\tXX\t1\teast\t0\tbad", good,
+                "NoZone\t\tXX\t1\t2\t9\tnozone")
+        )
+        assertTrue(index.search("short").isEmpty() && index.search("bad").isEmpty())
+        assertEquals(listOf(City("Good", "", "XX", 1.0, 2.0, "Zone/B")), index.search("good"))
+        assertEquals("", index.search("nozone").single().timeZone)
+        assertNull(CityIndex(emptySequence()).nearest(0.0, 0.0))
+    }
+
+    @Test
+    fun suggestionsAreLimited() {
+        val cities = small("a", "b", "c", "d", "e")
+        assertEquals(listOf("City0", "City2", "City4"), cities.inTimeZone("Zone/A").map { it.name })
+        assertEquals(listOf("City1"), cities.inTimeZone("Zone/B", limit = 1).map { it.name })
+    }
+
+    @Test
+    fun theArabicNameIsShownOnlyInArabicAndWhenKnown() {
+        val (first, second) = small("a", "b").nearest(0.0, 0.0, 2)
+        assertEquals("مدينة", first.displayName("ar"))
+        assertEquals("City0", first.displayName("en"))
+        assertEquals("City1", second.displayName("ar"))
+    }
+
     private companion object {
         val file = File("src/main/assets/cities.tsv")
         val index = file.bufferedReader().useLines { CityIndex(it) }
+    }
+
+    @Test
+    fun nearestCitiesStartWithTheClosest() {
+        val around = index.nearest(51.457, 7.012, 6)
+        assertEquals(6, around.size)
+        assertEquals("Essen", around.first().name)
+        assertEquals(6, around.distinct().size)
+        assertTrue(around.all { it.countryCode == "DE" })
     }
 }

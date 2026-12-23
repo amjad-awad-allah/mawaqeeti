@@ -2,7 +2,7 @@
 
 > **A smart, modern Android prayer companion — beautifully designed for both phones and Android TV.**
 
-Mawaqeeti delivers precise daily prayer times, a live home-screen widget, multi-phase alarm reminders, and a full-screen Adhan experience on Android TV — all wrapped in a stunning glassmorphism UI.
+Mawaqeeti delivers precise daily prayer times, a live home-screen widget, multi-phase alarm reminders, a full-screen Adhan experience on Android TV, and a prayer times screensaver — all wrapped in a stunning glassmorphism UI.
 
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Android%20TV-brightgreen?style=for-the-badge&logo=android)
 ![Language](https://img.shields.io/badge/Language-Kotlin-blue?style=for-the-badge&logo=kotlin)
@@ -13,15 +13,41 @@ Mawaqeeti delivers precise daily prayer times, a live home-screen widget, multi-
 
 ## ✨ Key Features
 
+### 🕌 Prayer Times
+
+| Feature | Description |
+|---|---|
+| 📍 **Global Prayer Times** | Powered by the Aladhan API, fetched for the exact coordinates of your city |
+| 🧮 **Calculation Methods** | 23 methods, picked automatically by country or chosen by hand |
+| 🔎 **Offline City Search** | About 69,000 cities, searchable by English name, and by Arabic name for many of them, with an on-screen letter keyboard on TV |
+| 🧭 **Location Detection** | Optional. The permission is requested only when you use it |
+| 🌅 **Sunrise & Adjustments** | Sunrise on the home screen, plus a manual minute adjustment for each prayer |
+| 📶 **Honest Status** | A notice with the last update time when you are offline or the times are not for today |
+
+### 🔔 Adhan & Reminders
+
 | Feature | Description |
 |---|---|
 | 📺 **Android TV Adhan** | Full-screen Adhan UI auto-launches on TV at prayer time |
+| ⏰ **Multi-Phase Reminders** | Alerts at 60, 30, 15, 5 min before each prayer |
+| 🎙️ **Sound per Prayer** | Full Adhan, short tone, silent, or your own recording from the device or a USB stick |
+| ⏳ **Iqama Countdown** | Set the minutes for each prayer; shown on the home and Adhan screens |
+| 🌙 **Ramadan Mode** | Imsak and iftar times, shown automatically in Ramadan, always, or never |
+| 🕋 **Friday Reminder** | A special reminder one hour before the Friday prayer |
+| 🔁 **Self-Renewing Alarms** | Rescheduled after a reboot, an app update, or a clock or time zone change |
+
+### 🎨 Display
+
+| Feature | Description |
+|---|---|
+| 🖥️ **Display Mode** | Always-on clock, Gregorian and Hijri dates, next-prayer countdown and prayer times, with Lava Lamp, time-of-day and dark backgrounds |
+| 💤 **TV Screensaver** | The clock and prayer times while the TV is idle, shifting slightly every minute to help prevent burn-in |
 | ⏱️ **Live Countdown Widget** | Real-time second-by-second countdown on your home screen |
-| 🔔 **Multi-Phase Reminders** | Alerts at 60, 30, 15, 5 min before each prayer |
+| 🌊 **Aurora UI** | Dynamic Lava Lamp background, with a still one by default on low-memory devices |
+| 🎮 **Remote Friendly** | The selected button is clearly highlighted when using a TV remote |
 | 🌍 **Bilingual** | Full English & Arabic support with auto RTL/LTR layout |
-| 🧪 **Test Lab** | Schedule a test alarm in 9 seconds or 9 minutes for instant verification |
-| 🌊 **Aurora UI** | Dynamic Lava Lamp background that reacts to your prayer progress |
-| 📍 **Global Prayer Times** | Powered by the Aladhan API with multiple calculation methods |
+| 👋 **Welcome Setup** | Language, city, calculation method, permissions and a sound check on first launch |
+| 🧪 **Test Lab** | Try an alert now, in 10 seconds or in 9 minutes, from **Settings → More** |
 
 ---
 
@@ -29,12 +55,15 @@ Mawaqeeti delivers precise daily prayer times, a live home-screen widget, multi-
 
 - **Architecture:** MVVM + Repository Pattern
 - **Dependency Injection:** Hilt (Dagger)
-- **UI Framework:** Jetpack Compose
+- **UI Framework:** Jetpack Compose + [LavaLampCompose](https://github.com/amjad-awad-allah/LavaLampCompose)
 - **Home Screen Widget:** Glance (Compose-based RemoteViews)
 - **Storage:** Jetpack DataStore (Preferences)
 - **Async:** Kotlin Coroutines & Flow
 - **Network:** Retrofit + Gson (Aladhan API)
-- **Background Tasks:** AlarmManager with `setExactAndAllowWhileIdle` + WakeLock
+- **Alarms:** AlarmManager with `setAlarmClock` for the Adhan and `setExactAndAllowWhileIdle` for reminders
+- **Adhan Playback:** Foreground service with audio focus
+- **Daily Refresh:** WorkManager
+- **Screensaver:** `DreamService` drawn with Compose
 
 ---
 
@@ -42,8 +71,8 @@ Mawaqeeti delivers precise daily prayer times, a live home-screen widget, multi-
 
 ### Prerequisites
 - Android Studio Ladybug or newer
-- JDK 17+
-- Android 8.0+ (API 26) device or emulator
+- JDK 17
+- Android 7.0+ (API 24) device or emulator
 
 ### Run Unit Tests
 ```bash
@@ -55,11 +84,14 @@ Mawaqeeti delivers precise daily prayer times, a live home-screen widget, multi-
 ./gradlew installDebug
 ```
 
+### Install on a TV from Windows
+Turn on network (ADB) debugging on the TV, then run `run-on-tv.bat` from the project folder. It lists the devices on your network, builds and installs the app on the one you choose, and grants the permissions that some TVs have no settings page for. It needs the Android SDK, which Android Studio downloads on first launch.
+
 ---
 
 ## 📱 Language Support
 
-Switch between **English** (default) and **Arabic** from **Settings → Language**.  
+The app starts in your device language (Arabic or English). Switch between **English** and **Arabic** from **Settings → Language & Display**.  
 The app automatically applies the correct text direction:
 - **English** → Left-to-Right (LTR)
 - **Arabic** → Right-to-Left (RTL)
@@ -68,7 +100,26 @@ The app automatically applies the correct text direction:
 
 ## 📺 Android TV Notes
 
-For the full-screen Adhan to appear automatically on TV, grant the **"Display over other apps"** permission when prompted on first launch. Without this, the system restricts foreground window launching.
+### Full-screen Adhan
+For the full-screen Adhan to appear automatically on TV, grant the **"Display over other apps"** permission when prompted on first launch. Without this, Android 10 and newer restrict opening the screen from the background.
+
+### Waking from standby
+At prayer time the app asks the TV to turn its screen on. Whether this works from standby depends on the TV model and its power settings, and it has not been confirmed on a real TV yet.
+
+### Screensaver
+Open **Settings → Language & Display → TV Screensaver** and choose Mawaqeeti in the TV's screensaver settings. If the TV has no such page, run `run-on-tv.bat` once. If the TV accepts the permission it grants, a switch appears in the same place.
+
+### TV box not detected as a TV?
+Turn on **Settings → Language & Display → TV Mode**.
+
+---
+
+## 🌐 Internet & Data
+
+Prayer times are fetched from the internet and stored. When there is no connection, the app keeps using the last stored times and tells you when they were last updated.
+
+- **Prayer times:** [Aladhan API](https://aladhan.com/prayer-times-api)
+- **City data:** [GeoNames](https://www.geonames.org/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and adapted for this app
 
 ---
 

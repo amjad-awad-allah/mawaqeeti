@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.notification.AdhanService
 import com.amjad.mawaqeeti.ui.home.TvAdhanScreen
+import com.amjad.mawaqeeti.ui.home.TvIqamaScreen
 import com.amjad.mawaqeeti.ui.screensaver.screensaverState
 import com.amjad.mawaqeeti.ui.theme.ThemeMawaqeeti
 import com.amjad.mawaqeeti.util.Iqama
@@ -22,12 +23,13 @@ import kotlinx.coroutines.runBlocking
 import java.time.LocalTime
 
 /**
- * The full-screen adhan. Turns the screen on and keeps it on while it is showing.
+ * The full-screen adhan, and the iqama after it. Turns the screen on and keeps it on while it is showing.
  * It plays no sound itself: [AdhanService] does. Closing it stops the sound.
  */
 class AdhanActivity : ComponentActivity() {
 
     private var prayerKey by mutableStateOf("")
+    private var isIqama by mutableStateOf(false)
     private var alertCount by mutableIntStateOf(0)
 
     override fun attachBaseContext(newBase: Context) {
@@ -37,8 +39,10 @@ class AdhanActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // In case the window took its direction from the device's language, not the app's
+        window.decorView.layoutDirection = resources.configuration.layoutDirection
         turnScreenOn()
-        prayerKey = intent.getStringExtra(EXTRA_PRAYER_KEY).orEmpty()
+        readIntent()
 
         val dataStore = DataStoreManager(this)
         setContent {
@@ -57,7 +61,11 @@ class AdhanActivity : ComponentActivity() {
             ThemeMawaqeeti {
                 // A new alert restarts the auto-close timer
                 key(alertCount) {
-                    TvAdhanScreen(prayerKey, background, iqama?.secondsLeft, onClose = ::close)
+                    if (isIqama) {
+                        TvIqamaScreen(prayerKey, background, onClose = ::close)
+                    } else {
+                        TvAdhanScreen(prayerKey, background, iqama?.secondsLeft, onClose = ::close)
+                    }
                 }
             }
         }
@@ -66,8 +74,13 @@ class AdhanActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        prayerKey = intent.getStringExtra(EXTRA_PRAYER_KEY).orEmpty()
+        readIntent()
         alertCount++
+    }
+
+    private fun readIntent() {
+        prayerKey = intent.getStringExtra(EXTRA_PRAYER_KEY).orEmpty()
+        isIqama = intent.getBooleanExtra(EXTRA_IQAMA, false)
     }
 
     /** The Home button: the user wants the adhan gone. */
@@ -103,10 +116,12 @@ class AdhanActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_PRAYER_KEY = "PRAYER_KEY"
+        private const val EXTRA_IQAMA = "IQAMA"
 
-        fun intent(context: Context, prayerKey: String): Intent =
+        fun intent(context: Context, prayerKey: String, isIqama: Boolean = false): Intent =
             Intent(context, AdhanActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(EXTRA_PRAYER_KEY, prayerKey)
+                .putExtra(EXTRA_IQAMA, isIqama)
     }
 }

@@ -29,11 +29,18 @@ class AlarmReceiver : BroadcastReceiver() {
 
     @Inject lateinit var dataStore: DataStoreManager
     @Inject lateinit var alarms: PrayerAlarmManager
+    @Inject lateinit var scheduler: NotificationScheduler
 
     override fun onReceive(context: Context, intent: Intent) {
         val prayerKey = intent.getStringExtra(EXTRA_PRAYER_KEY) ?: return
         val phase = intent.getIntExtra(EXTRA_MINUTES_BEFORE, 0)
         val scheduledTime = intent.getLongExtra(EXTRA_SCHEDULED_TIME, 0L)
+        // The alarm and WakeGuardService can both report the same adhan
+        if (phase == 0) {
+            if (!isFirstCall(prayerKey, scheduledTime)) return
+            WakeGuardService.done(prayerKey, scheduledTime)
+        }
+        val testAdhanAt = intent.getLongExtra(EXTRA_TEST_ADHAN_AT, 0L)
 
         val wakeLock = (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Mawaqeeti:AlarmWakeLock")
@@ -46,6 +53,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     .onFailure { Log.e("Mawaqeeti", "Alert failed for $prayerKey/$phase", it) }
                 runCatching { alarms.rescheduleFromCache() }
                     .onFailure { Log.e("Mawaqeeti", "Rescheduling failed", it) }
+                if (testAdhanAt > 0) scheduler.guardTest(prayerKey, testAdhanAt)
                 runCatching { PrayerRefreshWorker.enqueueNow(context) }
             } finally {
                 if (wakeLock.isHeld) wakeLock.release()
@@ -56,10 +64,15 @@ class AlarmReceiver : BroadcastReceiver() {
 
     private suspend fun alert(context: Context, prayerKey: String, phase: Int, scheduledTime: Long) {
         if (!dataStore.notificationsEnabled.first()) return
+        if (phase == AlarmPlanner.IQAMA && !iqamaWanted(prayerKey)) return
 
         val lateMinutes = if (scheduledTime == 0L) 0L else (System.currentTimeMillis() - scheduledTime) / 60_000
         val minutesLeft = (phase - lateMinutes).toInt()
-        val tooLate = if (phase == 0) lateMinutes > MAX_ADHAN_DELAY_MINUTES else minutesLeft <= 0
+        val tooLate = when (phase) {
+            0 -> lateMinutes > MAX_ADHAN_DELAY_MINUTES
+            AlarmPlanner.IQAMA -> lateMinutes > MAX_IQAMA_DELAY_MINUTES
+            else -> minutesLeft <= 0
+        }
         if (tooLate) {
             Log.w("Mawaqeeti", "Skipped $prayerKey/$phase, $lateMinutes min late")
             return
@@ -73,17 +86,21 @@ class AlarmReceiver : BroadcastReceiver() {
             sound = dataStore.adhanSounds.first()[prayerKey] ?: AdhanSound.FULL,
             isFriday = isFridayReminder(prayerKey, phase, LocalDate.now()) && dataStore.fridayReminder.first()
         )
-        val silent = alert.isAdhan && alert.sound == AdhanSound.SILENT
-        val showScreen = alert.isAdhan && dataStore.tvMode.first()
+        val silent = (alert.isAdhan || alert.isIqama) && alert.sound == AdhanSound.SILENT
+        val isTv = dataStore.tvMode.first()
+        val tvIsOff = isTv && !isScreenOn(context)
+        // The adhan turns the TV on. The iqama only shows on a TV that is already on
+        val showScreen = isTv && (alert.isAdhan || alert.isIqama && !tvIsOff)
         val canOpenScreen = canOpenScreenFromBackground(context)
         // If we may not open the adhan screen ourselves, ask the system to do it
         val fullScreen = showScreen && !canOpenScreen
 
         if (showScreen) wakeScreen(context)
 
-        if (dataStore.adhanEnabled.first() && !silent) {
+        // Only the adhan is heard from a TV that is off, because only the adhan turns it on
+        if (dataStore.adhanEnabled.first() && !silent && (alert.isAdhan || !tvIsOff)) {
             try {
-                AdhanService.start(context, alert, fullScreen)
+                AdhanService.start(context, alert, fullScreen, tvWakesUp = tvIsOff)
             } catch (e: Exception) {
                 Log.e("Mawaqeeti", "Could not start AdhanService: ${e.message}")
                 PrayerNotifications.post(context, alert, fullScreen, withSound = alert.isAdhan)
@@ -93,9 +110,15 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         if (showScreen && canOpenScreen) {
-            context.startActivity(AdhanActivity.intent(context, prayerKey))
+            context.startActivity(AdhanActivity.intent(context, prayerKey, alert.isIqama))
         }
     }
+
+    private suspend fun iqamaWanted(prayerKey: String): Boolean =
+        dataStore.iqamaReminder.first() && (dataStore.iqamaMinutes.first()[prayerKey] ?: 0) > 0
+
+    private fun isScreenOn(context: Context): Boolean =
+        (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
 
     /** Android 10+ only lets an app open a screen from the background with this permission. */
     private fun canOpenScreenFromBackground(context: Context): Boolean =
@@ -122,15 +145,35 @@ class AlarmReceiver : BroadcastReceiver() {
         private const val EXTRA_PRAYER_KEY = "PRAYER_KEY"
         private const val EXTRA_MINUTES_BEFORE = "MINUTES_BEFORE"
         private const val EXTRA_SCHEDULED_TIME = "SCHEDULED_TIME"
+        private const val EXTRA_TEST_ADHAN_AT = "TEST_ADHAN_AT"
         private const val MAX_ADHAN_DELAY_MINUTES = 10
+        private const val MAX_IQAMA_DELAY_MINUTES = 1
         private const val FRIDAY_PHASE = 60
+
+        private var lastAdhan: Pair<String, Long>? = null
+
+        @Synchronized
+        private fun isFirstCall(prayerKey: String, scheduledTime: Long): Boolean {
+            val adhan = prayerKey to scheduledTime
+            if (adhan == lastAdhan) return false
+            lastAdhan = adhan
+            return true
+        }
 
         /** The hour-before reminder for Friday's Dhuhr is the reminder for the Friday prayer. */
         fun isFridayReminder(prayerKey: String, phase: Int, date: LocalDate): Boolean =
             prayerKey == "Dhuhr" && phase == FRIDAY_PHASE && date.dayOfWeek == DayOfWeek.FRIDAY
 
-        fun intent(context: Context, prayerKey: String, minutesBefore: Int, scheduledTime: Long): Intent =
+        /** @param testAdhanAt only for the reminders of a standby test, see [NotificationScheduler]. */
+        fun intent(
+            context: Context,
+            prayerKey: String,
+            minutesBefore: Int,
+            scheduledTime: Long,
+            testAdhanAt: Long = 0L
+        ): Intent =
             Intent(context, AlarmReceiver::class.java)
+                .putExtra(EXTRA_TEST_ADHAN_AT, testAdhanAt)
                 .putExtra(EXTRA_PRAYER_KEY, prayerKey)
                 .putExtra(EXTRA_MINUTES_BEFORE, minutesBefore)
                 .putExtra(EXTRA_SCHEDULED_TIME, scheduledTime)

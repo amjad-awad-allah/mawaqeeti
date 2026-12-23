@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_now">1. اختبار فوري</string>
+    <string name="lab_now_sub">يصل التنبيه الآن والتطبيق مفتوح</string>
+    <string name="lab_now_adhan">أذان</string>
+    <string name="lab_now_hour_late">متأخر ساعة</string>
+    <string name="lab_now_two_minutes_late">متأخر دقيقتين</string>
+    <string name="lab_later">2. اختبار مجدول</string>
+    <string name="lab_later_sub">اضغط زراً ثم أغلق التطبيق أو أطفئ الشاشة</string>
+    <string name="lab_adhan_10s">أذان بعد 10 ثوانٍ</string>
+    <string name="lab_iqama_10s">إقامة بعد 10 ثوانٍ</string>
+    <string name="lab_reminder_15_10s">تذكير الربع ساعة بعد 10 ثوانٍ</string>
+    <string name="lab_adhan_9m">أذان بعد 9 دقائق</string>
+    <string name="lab_adhan_30m">أذان بعد 30 دقيقة مع تذكيراته (أطفئ التلفاز بعد الضغط)</string>
+    <string name="lab_adhan_30m_done">تجربة الأذان بعد 30 دقيقة. أطفئ التلفاز الآن.</string>
+    <string name="lab_reminder_60_10s">تذكير الساعة بعد 10 ثوانٍ</string>
+    <string name="lab_tip">💡 بعد جدولة اختبار، اخرج إلى الشاشة الرئيسية أو اقفل الجهاز لترى وصول التنبيه في الخلفية.</string>
+</resources>

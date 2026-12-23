@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,7 +42,10 @@ fun TvHomeContent(
     onCityClick: () -> Unit,
     onDashboardClick: () -> Unit
 ) {
-    AppBackground(uiState.lavaMode, speed = 0.5f)
+    AppBackground(uiState.lavaMode, speed = 0.9f, alpha = 0.8f)
+
+    // Coming back from another screen lands on the button that opened it
+    var lastOpened by rememberSaveable { mutableIntStateOf(0) }
 
     Row(
         modifier = Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 28.dp),
@@ -50,11 +54,18 @@ fun TvHomeContent(
         Column(Modifier.weight(1.5f).fillMaxHeight()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextAction(
-                    stringResource(R.string.dashboard_short), onDashboardClick,
-                    Modifier.initialFocus(), icon = Icons.Default.Tv
+                    stringResource(R.string.dashboard_short), { lastOpened = 0; onDashboardClick() },
+                    if (lastOpened == 0) Modifier.initialFocus() else Modifier, icon = Icons.Default.Tv
                 )
-                TextAction(uiState.cityName, onCityClick, Modifier.weight(1f, fill = false), icon = Icons.Default.LocationOn)
-                TextAction(stringResource(R.string.settings_title), onSettingsClick, icon = Icons.Default.Settings)
+                TextAction(
+                    uiState.cityName, { lastOpened = 1; onCityClick() },
+                    Modifier.weight(1f, fill = false).then(if (lastOpened == 1) Modifier.initialFocus() else Modifier),
+                    icon = Icons.Default.LocationOn
+                )
+                TextAction(
+                    stringResource(R.string.settings_title), { lastOpened = 2; onSettingsClick() },
+                    if (lastOpened == 2) Modifier.initialFocus() else Modifier, icon = Icons.Default.Settings
+                )
             }
 
             Spacer(Modifier.weight(1f))
@@ -85,7 +96,7 @@ fun TvHomeContent(
             Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(28.dp))
+                .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(28.dp))
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {

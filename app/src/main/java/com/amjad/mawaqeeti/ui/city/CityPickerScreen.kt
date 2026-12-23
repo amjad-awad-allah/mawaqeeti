@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +24,7 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -30,6 +32,7 @@ import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.city.City
 import com.amjad.mawaqeeti.ui.components.*
 import com.amjad.mawaqeeti.util.Countries
+import kotlinx.coroutines.delay
 
 private val ARABIC_KEYS = "ابتثجحخدذرزسشصضطظعغفقكلمنهوي".map(Char::toString)
 private val LATIN_KEYS = ('A'..'Z').map(Char::toString)
@@ -69,11 +72,13 @@ fun CityPickerScreen(
         onBackspace = viewModel::backspace,
         onSelect = { viewModel.select(it, saved) },
         onDetect = {
-            if (viewModel.checkLocationOn()) {
+            if (viewModel.deviceHasLocation()) {
                 // Asks only the first time; after that it answers at once
                 permission.launch(
                     arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
                 )
+            } else {
+                viewModel.detect(saved)
             }
         }
     )
@@ -90,6 +95,7 @@ fun CityPickerContent(
     onSelect: (City) -> Unit,
     onDetect: () -> Unit
 ) {
+    val busy = searchIsShown(state)
     if (isTv) {
         Row(
             Modifier
@@ -101,7 +107,7 @@ fun CityPickerContent(
             Column(Modifier.width(430.dp)) {
                 PickerTitle(onBack)
                 Spacer(Modifier.height(12.dp))
-                QueryBox(state.query)
+                QueryBox(state.query, busy)
                 Spacer(Modifier.height(10.dp))
                 LetterKeys(state.language, onKey, onBackspace, onClear = { onQuery("") })
             }
@@ -117,6 +123,7 @@ fun CityPickerContent(
                 value = state.query,
                 onValueChange = onQuery,
                 placeholder = { Text(stringResource(R.string.search_city_placeholder)) },
+                trailingIcon = { if (busy) LoadingDots(Modifier.padding(end = 12.dp), Accent) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
@@ -165,18 +172,44 @@ private fun PickerTitle(onBack: (() -> Unit)?) {
     }
 }
 
+/**
+ * Whether to show that a search is running. A search is often too fast to notice, so this stays
+ * on a little longer. The results never wait for it.
+ */
 @Composable
-private fun QueryBox(query: String) {
-    Text(
-        text = query.ifEmpty { stringResource(R.string.search_city_placeholder) },
-        color = Color.White.copy(alpha = if (query.isEmpty()) 0.6f else 1f),
-        fontSize = 20.sp,
-        maxLines = 1,
-        modifier = Modifier
+private fun searchIsShown(state: CityPickerState): Boolean {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(state.query, state.searched) {
+        shown = state.query.isNotBlank()
+        if (state.searched) {
+            delay(600)
+            shown = false
+        }
+    }
+    return shown
+}
+
+@Composable
+private fun QueryBox(query: String, busy: Boolean) {
+    Row(
+        Modifier
             .fillMaxWidth()
-            .border(2.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-    )
+            .height(52.dp) // Arabic letters are taller, and the keys below must not move
+            .border(2.dp, if (busy) Accent else Color.White.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = query.ifEmpty { stringResource(R.string.search_city_placeholder) },
+            color = Color.White.copy(alpha = if (query.isEmpty()) 0.6f else 1f),
+            fontSize = 20.sp,
+            maxLines = 1,
+            // Arabic starts on the right in the English app too
+            style = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+            modifier = Modifier.weight(1f)
+        )
+        if (busy) LoadingDots(color = Accent)
+    }
 }
 
 /**
@@ -210,7 +243,19 @@ private fun LetterKeys(
         }
         Row {
             LetterKey(stringResource(R.string.key_space), { onKey(" ") }, Modifier.weight(2f).height(56.dp))
-            LetterKey(if (arabic) "ABC" else "ابت", { switchedTo = !arabic }, Modifier.weight(2f).height(56.dp))
+            Pressable(
+                { switchedTo = !arabic }, Modifier.weight(2f).height(56.dp),
+                shape = RoundedCornerShape(12.dp), focusedScale = 1.1f, contentPadding = PaddingValues(0.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Language, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(if (arabic) R.string.key_to_english else R.string.key_to_arabic),
+                        fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1
+                    )
+                }
+            }
             LetterKey(stringResource(R.string.key_clear), onClear, Modifier.weight(2f).height(56.dp))
             Pressable(onBackspace, Modifier.weight(1f).height(56.dp), contentPadding = PaddingValues(0.dp)) {
                 Icon(Icons.AutoMirrored.Filled.Backspace, stringResource(R.string.key_backspace), Modifier.size(20.dp))
@@ -237,7 +282,7 @@ private fun Results(
     modifier: Modifier
 ) {
     val searching = state.query.isNotBlank()
-    val cities = if (searching) state.results else state.suggestions
+    val cities = if (searching) state.results else state.nearby.ifEmpty { state.suggestions }
 
     Column(modifier.verticalScroll(rememberScrollState())) {
         if (!searching) {
@@ -246,18 +291,20 @@ private fun Results(
                 onDetect,
                 subtitle = stringResource(
                     when {
-                        state.locationOff -> R.string.location_off
                         state.detectFailed -> R.string.detect_failed
                         else -> R.string.get_current_location_sub
                     }
                 ),
-                leading = { Icon(Icons.Default.MyLocation, null) }
+                leading = { Icon(Icons.Default.MyLocation, null) },
+                trailing = if (state.detecting) ({ LoadingDots() }) else null
             )
         }
         val heading = when {
+            !searching && state.nearby.isNotEmpty() -> R.string.nearby_cities
             !searching && cities.isNotEmpty() -> R.string.suggested_cities
             searching && cities.isNotEmpty() -> R.string.results
             state.searched -> R.string.no_city_found
+            searching -> R.string.searching
             else -> null
         }
         if (heading != null) {

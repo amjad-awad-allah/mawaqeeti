@@ -19,17 +19,18 @@ import com.amjad.mawaqeeti.util.LocaleUtils
 /** What one alarm should show and play. */
 data class PrayerAlert(
     val prayerKey: String,
-    /** Which phase rang (60, 30, 15, 5, 0). Picks the sound. */
+    /** Which phase rang (60, 30, 15, 5, 0 or [AlarmPlanner.IQAMA]). Picks the sound. */
     val phase: Int,
     /** Real minutes left, which can be less than [phase] if the device woke up late. */
     val minutesLeft: Int,
     val langCode: String,
-    /** Only used for the adhan itself. */
+    /** Used for the adhan. A silent adhan also silences the iqama. */
     val sound: AdhanSound = AdhanSound.FULL,
     /** The reminder before the Friday prayer, which has its own text. */
     val isFriday: Boolean = false
 ) {
     val isAdhan: Boolean get() = phase == 0
+    val isIqama: Boolean get() = phase == AlarmPlanner.IQAMA
 
     fun writeTo(intent: Intent): Intent = intent
         .putExtra("PRAYER_KEY", prayerKey)
@@ -90,14 +91,14 @@ object PrayerNotifications {
         createChannels(context, strings)
 
         val prayerName = LocaleUtils.getPrayerDisplayName(strings, alert.prayerKey)
-        val target = if (alert.isAdhan) {
-            AdhanActivity.intent(context, alert.prayerKey)
+        val target = if (alert.isAdhan || alert.isIqama) {
+            AdhanActivity.intent(context, alert.prayerKey, alert.isIqama)
         } else {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         val openIntent = PendingIntent.getActivity(
             context,
-            if (alert.isAdhan) 1 else 2,
+            if (alert.isAdhan) 1 else if (alert.isIqama) 3 else 2,
             target,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -112,13 +113,15 @@ object PrayerNotifications {
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(
                 if (alert.isAdhan) strings.getString(R.string.notif_title_now, prayerName)
+                else if (alert.isIqama) strings.getString(R.string.notif_title_iqama, prayerName)
                 else if (alert.isFriday) strings.getString(R.string.notif_title_friday)
                 else strings.getString(R.string.notif_title_upcoming, prayerName)
             )
             .setContentText(
                 if (alert.isAdhan) strings.getString(R.string.notif_desc_now)
-                else if (alert.isFriday) strings.getString(R.string.notif_desc_friday, alert.minutesLeft)
-                else strings.getString(R.string.notif_desc_upcoming, alert.minutesLeft)
+                else if (alert.isIqama) strings.getString(R.string.iqama_desc)
+                else if (alert.isFriday) strings.getString(R.string.notif_desc_friday, alert.minutesLeft.toString())
+                else strings.getString(R.string.notif_desc_upcoming, alert.minutesLeft.toString())
             )
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)

@@ -1,5 +1,6 @@
 package com.amjad.mawaqeeti.util
 
+import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.PrayerTime
 import com.amjad.mawaqeeti.data.model.Timings
 import com.amjad.mawaqeeti.notification.AlarmReceiver
@@ -89,6 +90,47 @@ class PrayerExtrasTest {
         java.util.Locale.getISOCountries().forEach {
             assertTrue(it, CalculationMethods.forCountry(it) in CalculationMethods.names)
         }
+    }
+
+    /** The numbers are the ones of api.aladhan.com/v1/methods. */
+    @Test
+    fun everyCountryWithItsOwnMethodGetsIt() {
+        val expected = mapOf(
+            "SA" to 4, "EG" to 5, "JO" to 23, "BH" to 8, "OM" to 8, "AE" to 16, "KW" to 9, "QA" to 10,
+            "TN" to 18, "DZ" to 19, "MA" to 21, "TR" to 13, "FR" to 12, "PT" to 22, "RU" to 14,
+            "US" to 2, "CA" to 2, "PK" to 1, "IN" to 1, "BD" to 1, "AF" to 1, "SG" to 11, "MY" to 17,
+            "ID" to 20, "IR" to 7
+        )
+        val all = java.util.Locale.getISOCountries().associateWith(CalculationMethods::forCountry)
+        assertEquals(expected, all.filterValues { it != 3 })
+        assertEquals(R.string.method_makkah, CalculationMethods.nameOf(4))
+        assertEquals(R.string.method_mwl, CalculationMethods.nameOf(99))
+    }
+
+    @Test
+    fun ramadanModeIsReadFromItsStoredName() {
+        RamadanMode.entries.forEach { assertEquals(it, RamadanMode.of(it.name)) }
+        assertEquals(RamadanMode.AUTO, RamadanMode.of(null))
+        assertEquals(RamadanMode.AUTO, RamadanMode.of("SOMETHING"))
+    }
+
+    @Test
+    fun ramadanLastsFromItsFirstToItsLastDay() {
+        val days = generateSequence(LocalDate.of(2026, 1, 1)) { it.plusDays(1) }.take(365)
+            .filter { Ramadan.isActive(RamadanMode.AUTO, it) }.toList()
+        assertEquals(LocalDate.of(2026, 2, 18), days.first())
+        assertEquals(LocalDate.of(2026, 3, 19), days.last())
+        assertEquals(30, days.size)
+    }
+
+    @Test
+    fun countriesAreShownInTheAppLanguage() {
+        assertEquals("فلسطين", Countries.displayName("PS", "ar"))
+        assertEquals("Palestine", Countries.displayName("PS", "en"))
+        assertEquals("ألمانيا", Countries.displayName("DE", "ar"))
+        assertEquals("Germany", Countries.displayName("DE", "en"))
+        assertEquals("DE", Countries.codeOf("de"))
+        assertEquals("DE", Countries.codeOf("ألمانيا"))
     }
 
     @Test

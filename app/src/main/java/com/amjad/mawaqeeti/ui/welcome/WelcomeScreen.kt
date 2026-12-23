@@ -61,9 +61,10 @@ fun WelcomeScreen(
     Box(Modifier.fillMaxSize().background(Night)) {
         AppBackground(state.backgroundMode, speed = 0.2f, alpha = 0.25f)
         when (step) {
-            WelcomeStep.LANGUAGE -> LanguageStep { code ->
+            WelcomeStep.LANGUAGE -> LanguageStep(state.language) { code ->
                 step = WelcomeStep.CITY
-                if (code != state.language) viewModel.setLanguage(code, onLanguageChanged)
+                // Saved in any case, so that it no longer follows the language of the device
+                viewModel.setLanguage(code) { if (code != state.language) onLanguageChanged() }
             }
             WelcomeStep.CITY -> CityPickerScreen(
                 isTv = isTv, onBack = null, onSaved = { step = WelcomeStep.METHOD }
@@ -109,11 +110,15 @@ private fun StepLayout(title: String, text: String, content: @Composable ColumnS
 
 /** In both languages, because the right one is not known yet. */
 @Composable
-private fun LanguageStep(onChosen: (String) -> Unit) {
+private fun LanguageStep(current: String, onChosen: (String) -> Unit) {
     StepLayout("مواقيتي · Mawaqeeti", "اختر لغة التطبيق · Choose the app language") {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextAction("العربية", { onChosen("ar") }, Modifier.initialFocus(), fontSize = 22)
-            TextAction("English", { onChosen("en") }, fontSize = 22)
+            listOf("ar" to "العربية", "en" to "English").forEach { (code, name) ->
+                TextAction(
+                    name, { onChosen(code) },
+                    if (code == current) Modifier.initialFocus() else Modifier, fontSize = 22
+                )
+            }
         }
     }
 }

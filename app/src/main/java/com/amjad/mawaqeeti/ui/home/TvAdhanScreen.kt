@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
@@ -54,6 +55,37 @@ fun TvAdhanScreen(
                 color = Accent, fontSize = 32.sp, fontWeight = FontWeight.Bold
             )
         }
+        Spacer(modifier = Modifier.height(40.dp))
+        TextAction(stringResource(R.string.close_alert), onClose, Modifier.initialFocus(), fontSize = 24)
+    }
+}
+
+/** Laid out differently from the adhan, with the word iqama as the biggest thing on the screen. */
+@Composable
+fun TvIqamaScreen(prayerName: String, backgroundMode: String, onClose: () -> Unit) {
+    val prayer = LocaleUtils.getPrayerDisplayName(LocalContext.current, prayerName)
+
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(60 * 1000L)
+        onClose()
+    }
+
+    AppBackground(backgroundMode, speed = 0.4f, alpha = 0.4f)
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = stringResource(R.string.iqama_of, prayer),
+            color = Accent, fontSize = 96.sp, lineHeight = 116.sp,
+            fontWeight = FontWeight.Black, textAlign = TextAlign.Center
+        )
+        Text(
+            text = stringResource(R.string.iqama_desc),
+            color = Color.White, fontSize = 32.sp, textAlign = TextAlign.Center
+        )
         Spacer(modifier = Modifier.height(40.dp))
         TextAction(stringResource(R.string.close_alert), onClose, Modifier.initialFocus(), fontSize = 24)
     }

@@ -1,5 +1,7 @@
 package com.amjad.mawaqeeti.ui.dashboard
 
+import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -31,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -39,14 +42,15 @@ import com.amjad.mawaqeeti.data.model.PrayerTime
 import com.amjad.mawaqeeti.ui.home.HomeViewModel
 import com.amjad.mawaqeeti.ui.components.*
 import com.amjad.mawaqeeti.util.LocaleUtils
+import com.amjad.mawaqeeti.util.hijriDateText
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
-import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
 fun DashboardScreen(
+    isTv: Boolean,
     onBack: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -66,7 +70,6 @@ fun DashboardScreen(
     val locale = Locale.getDefault()
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm:ss", locale) }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", locale) }
-    val hijriFormatter = remember { DateTimeFormatter.ofPattern("d MMMM yyyy", locale) }
 
     var currentTime by remember { mutableStateOf(LocalDateTime.now().format(timeFormatter)) }
     var currentDate by remember { mutableStateOf(LocalDateTime.now().format(dateFormatter)) }
@@ -77,12 +80,7 @@ fun DashboardScreen(
             val now = LocalDateTime.now()
             currentTime = now.format(timeFormatter)
             currentDate = now.format(dateFormatter)
-            currentHijriDate = try {
-                val hijri = HijrahDate.now()
-                hijri.format(hijriFormatter)
-            } catch (e: Exception) {
-                ""
-            }
+            currentHijriDate = hijriDateText(context, now.toLocalDate()).orEmpty()
             delay(1000)
         }
     }
@@ -98,6 +96,18 @@ fun DashboardScreen(
         if (showControls) {
             delay(8000)
             showControls = false
+        }
+    }
+
+    // Back opens or hides the controls. Only a second press right after the first one leaves
+    var lastBack by remember { mutableStateOf<Long?>(null) }
+    BackHandler {
+        val now = SystemClock.uptimeMillis()
+        if (lastBack?.let { now - it < DOUBLE_BACK_MS } == true) {
+            onBack()
+        } else {
+            lastBack = now
+            showControls = !showControls
         }
     }
 
@@ -137,7 +147,7 @@ fun DashboardScreen(
         // Show Lavalamp if mode is selected
         if (bgMode == "LAVALAMP") {
             // Always moving here, also when the rest of the app has a still background
-            AppBackground(if (uiState.lavaMode == "FULL") "FULL" else "BALANCED", speed = 0.4f, alpha = 0.6f)
+            AppBackground(if (uiState.lavaMode == "FULL") "FULL" else "BALANCED", speed = 0.8f, alpha = 0.7f)
         }
 
         // Main Content
@@ -272,7 +282,7 @@ fun DashboardScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 32.dp),
+                        .padding(bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     uiState.prayers.forEach { prayer ->
@@ -295,9 +305,16 @@ fun DashboardScreen(
                 .padding(bottom = 16.dp)
         ) {
             Text(
-                text = stringResource(R.string.dashboard_hint),
-                color = Color.White.copy(alpha = 0.3f),
-                fontSize = 12.sp
+                text = stringResource(if (isTv) R.string.dashboard_hint_tv else R.string.dashboard_hint),
+                color = Color.White,
+                fontSize = if (isTv) 18.sp else 14.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(50))
+                    .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(50))
+                    .padding(horizontal = 22.dp, vertical = 8.dp)
             )
         }
 
@@ -311,7 +328,7 @@ fun DashboardScreen(
                 .align(Alignment.TopCenter)
         ) {
             Surface(
-                color = Color.Black.copy(alpha = 0.85f),
+                color = Color.Black.copy(alpha = 0.95f),
                 contentColor = Color.White,
                 shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f))
@@ -369,6 +386,8 @@ fun DashboardScreen(
         }
     }
 }
+
+private const val DOUBLE_BACK_MS = 2000L
 
 private fun nextBackground(mode: String) = when (mode) {
     "DYNAMIC" -> "LAVALAMP"

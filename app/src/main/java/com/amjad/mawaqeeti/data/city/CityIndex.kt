@@ -51,37 +51,55 @@ class CityIndex(lines: Sequence<String>) {
         return Entry(city, parts[6].split('|'))
     }
 
-    /** Names that start with [query] first, then names with a later word that does. */
-    fun search(query: String, limit: Int = 8): List<City> {
+    /**
+     * Cities that start with [query] in any spelling first, then those where a later word does.
+     * One or two letters fit some spelling of most big cities (Mumbai is also "Dakbayan sa Bombay"),
+     * so then those come first whose usual name fits.
+     *
+     * @param onEntry called for every city, so a caller can stop a search nobody waits for by throwing.
+     */
+    fun search(query: String, limit: Int = 8, onEntry: () -> Unit = {}): List<City> {
         val wanted = normalize(query)
         if (wanted.isEmpty()) return emptyList()
         val withoutArticle = wanted.removePrefix("ال").takeIf { it.length >= 2 } ?: wanted
 
-        val starts = ArrayList<City>()
+        fun isStart(key: String) = key.startsWith(wanted) || key.removePrefix("ال").startsWith(withoutArticle)
+
+        val first = ArrayList<City>()
+        val otherSpellings = ArrayList<City>()
         val later = ArrayList<City>()
         for (entry in entries) {
-            if (entry.keys.any { it.startsWith(wanted) || it.removePrefix("ال").startsWith(withoutArticle) }) {
-                starts += entry.city
-                if (starts.size == limit) break
+            onEntry()
+            if (entry.keys.any(::isStart)) {
+                val city = entry.city
+                if (wanted.length > 2 || isStart(normalize(city.name)) || isStart(normalize(city.nameAr))) {
+                    first += city
+                    if (first.size == limit) break
+                } else if (otherSpellings.size < limit) {
+                    otherSpellings += city
+                }
             } else if (later.size < limit && entry.keys.any { it.contains(" $wanted") }) {
                 later += entry.city
             }
         }
-        return (starts + later).take(limit)
+        return (first + otherSpellings + later).take(limit)
     }
 
     /** The biggest cities in [timeZone]. */
     fun inTimeZone(timeZone: String, limit: Int = 4): List<City> =
         entries.asSequence().map { it.city }.filter { it.timeZone == timeZone }.take(limit).toList()
 
-    fun nearest(latitude: Double, longitude: Double): City? {
+    fun nearest(latitude: Double, longitude: Double): City? = nearest(latitude, longitude, 1).firstOrNull()
+
+    /** The closest one first. */
+    fun nearest(latitude: Double, longitude: Double, limit: Int): List<City> {
         val lonScale = cos(Math.toRadians(latitude))
-        return entries.minByOrNull {
-            val dLat = it.city.latitude - latitude
+        return entries.map { entry ->
+            val dLat = entry.city.latitude - latitude
             // The short way around the date line
-            val dLon = (((it.city.longitude - longitude) % 360 + 540) % 360 - 180) * lonScale
-            dLat * dLat + dLon * dLon
-        }?.city
+            val dLon = (((entry.city.longitude - longitude) % 360 + 540) % 360 - 180) * lonScale
+            entry.city to dLat * dLat + dLon * dLon
+        }.sortedBy { it.second }.take(limit).map { it.first }
     }
 
     companion object {

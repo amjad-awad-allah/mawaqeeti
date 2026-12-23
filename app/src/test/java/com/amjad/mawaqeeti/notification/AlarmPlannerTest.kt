@@ -102,4 +102,34 @@ class AlarmPlannerTest {
         assertEquals(stored, AlarmPlanner.timingsForToday(stored, "05:12", storedForToday = true))
         assertEquals(stored, AlarmPlanner.timingsForToday(stored, null, storedForToday = false))
     }
+
+    private val iqama = mapOf("Fajr" to 20, "Dhuhr" to 15, "Asr" to 0, "Maghrib" to 10, "Isha" to 15)
+
+    @Test
+    fun iqamaComesAfterTheAdhan() {
+        val plan = AlarmPlanner.plan(prayers, at("2026-12-22T12:30"), iqamaMinutes = iqama)
+        assertEquals(at("2026-12-22T12:45"), plan.time("Dhuhr", AlarmPlanner.IQAMA))
+        assertEquals(at("2026-12-23T06:30"), plan.time("Fajr", AlarmPlanner.IQAMA))
+        assertTrue(plan.none { it.prayerKey == "Asr" && it.minutesBefore == AlarmPlanner.IQAMA })
+        // Once it has rung, the next one is tomorrow's
+        val after = AlarmPlanner.plan(prayers, at("2026-12-22T12:45"), iqamaMinutes = iqama)
+        assertEquals(at("2026-12-23T12:45"), after.time("Dhuhr", AlarmPlanner.IQAMA))
+    }
+
+    @Test
+    fun iqamaAfterMidnightIsNotLost() {
+        val late = listOf(PrayerTime("Isha", "23:55"))
+        val before = AlarmPlanner.plan(late, at("2026-06-20T23:55"), iqamaMinutes = iqama)
+        assertEquals(at("2026-06-21T00:10"), before.time("Isha", AlarmPlanner.IQAMA))
+        val after = AlarmPlanner.plan(late, at("2026-06-21T00:05"), iqamaMinutes = iqama)
+        assertEquals(at("2026-06-21T00:10"), after.time("Isha", AlarmPlanner.IQAMA))
+        assertEquals(at("2026-06-21T23:55"), after.time("Isha", 0))
+    }
+
+    @Test
+    fun prayedPrayerHasNoIqamaToday() {
+        val marked = prayers.map { it.copy(isPrayed = it.key == "Dhuhr") }
+        val plan = AlarmPlanner.plan(marked, at("2026-12-22T12:35"), iqamaMinutes = iqama)
+        assertEquals(at("2026-12-23T12:45"), plan.time("Dhuhr", AlarmPlanner.IQAMA))
+    }
 }

@@ -1,6 +1,7 @@
 package com.amjad.mawaqeeti.di
 
 import com.amjad.mawaqeeti.data.remote.AladhanApi
+import com.amjad.mawaqeeti.data.remote.InternetLocationApi
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import dagger.Module
@@ -33,4 +34,9 @@ object NetworkModule {
     fun provideAladhanApi(retrofit: Retrofit): AladhanApi {
         return retrofit.create(AladhanApi::class.java)
     }
+
+    @Provides
+    @Singleton
+    fun provideInternetLocationApi(retrofit: Retrofit): InternetLocationApi =
+        retrofit.create(InternetLocationApi::class.java)
 }

@@ -10,7 +10,7 @@ object DeviceUtils {
 
     private const val WEAK_BELOW_BYTES = 1_600L * 1024 * 1024
 
-    /** Many TVs and boxes have 1 to 1.5 GB of memory. An animated background makes them slow. */
+    /** Many TVs and boxes have 1 to 1.5 GB of memory. A full animated background makes them slow. */
     fun isWeak(context: Context): Boolean {
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val memory = ActivityManager.MemoryInfo().also(manager::getMemoryInfo)

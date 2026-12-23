@@ -56,8 +56,11 @@ class PrayerAlarmManager @Inject constructor(
                 now = now,
                 tomorrowFajr = tomorrowFajr?.let {
                     PrayerCalculator.applyOffsets(it, offsets["Fajr"] ?: 0)
-                }
-            )
+                },
+                iqamaMinutes = dataStore.iqamaMinutes.first()
+            ),
+            guardLanguage = dataStore.languageCode.first()
+                .takeIf { dataStore.tvMode.first() && dataStore.notificationsEnabled.first() }
         )
     }
 

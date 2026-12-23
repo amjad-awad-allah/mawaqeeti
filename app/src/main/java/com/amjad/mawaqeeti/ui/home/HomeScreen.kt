@@ -54,7 +54,7 @@ fun HomeScreen(
     }
     
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF03070C))) {
-        AppBackground(uiState.lavaMode, speed = 0.4f, alpha = 0.3f)
+        AppBackground(uiState.lavaMode, speed = 0.8f, alpha = 0.4f)
 
         Scaffold(
             containerColor = Color.Transparent,
@@ -143,7 +143,7 @@ fun LiquidCountdownCard(uiState: HomeUiState) {
             .clip(RoundedCornerShape(40.dp))
             .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(40.dp))
     ) {
-        AppBackground(uiState.lavaMode, speed = 0.6f)
+        AppBackground(uiState.lavaMode, speed = 0.9f)
 
         // Glassy Overlay
         Box(

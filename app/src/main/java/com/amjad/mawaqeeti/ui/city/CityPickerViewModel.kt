@@ -13,13 +13,16 @@ import com.amjad.mawaqeeti.data.city.City
 import com.amjad.mawaqeeti.data.city.CityIndex
 import com.amjad.mawaqeeti.data.city.CityRepository
 import com.amjad.mawaqeeti.data.local.DataStoreManager
+import com.amjad.mawaqeeti.data.remote.InternetLocationApi
 import com.amjad.mawaqeeti.notification.PrayerRefreshWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -37,14 +40,15 @@ data class CityPickerState(
     val language: String = "en",
     val detecting: Boolean = false,
     val detectFailed: Boolean = false,
-    /** Location is switched off for the whole device. */
-    val locationOff: Boolean = false
+    /** Cities around the internet connection. That place is only rough, so the user picks one. */
+    val nearby: List<City> = emptyList()
 )
 
 @HiltViewModel
 class CityPickerViewModel @Inject constructor(
     private val dataStore: DataStoreManager,
     cities: CityRepository,
+    private val internetLocation: InternetLocationApi,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -79,7 +83,7 @@ class CityPickerViewModel @Inject constructor(
         _state.update { it.copy(query = query, searched = false, detectFailed = false) }
         searchJob?.cancel() // an older, slower search must not replace a newer one
         searchJob = viewModelScope.launch {
-            val found = onIndex { it.search(query) }
+            val found = onIndex { cities -> cities.search(query) { ensureActive() } }
             _state.update { it.copy(results = found, searched = query.isNotBlank()) }
         }
     }
@@ -101,23 +105,41 @@ class CityPickerViewModel @Inject constructor(
         listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
             .filter { runCatching { locationManager.isProviderEnabled(it) }.getOrDefault(false) }
 
-    /** Checked before asking for the permission, which would be of no use then. */
-    fun checkLocationOn(): Boolean {
-        val on = providers().isNotEmpty()
-        _state.update { it.copy(locationOff = !on, detectFailed = false) }
-        return on
-    }
+    /** False on most TVs. Asking for the location permission would be of no use then. */
+    fun deviceHasLocation(): Boolean = providers().isNotEmpty()
 
-    /** Call only once the location permission is granted. */
+    /**
+     * Saves the city at once if the device knows where it is. Otherwise lists the cities around
+     * the internet connection. Call only once the location permission is granted, or if
+     * [deviceHasLocation] is false.
+     */
     fun detect(onSaved: (City) -> Unit) {
         if (_state.value.detecting) return
-        _state.update { it.copy(detecting = true, detectFailed = false) }
+        _state.update { it.copy(detecting = true, detectFailed = false, nearby = emptyList()) }
         viewModelScope.launch {
-            val place = currentLocation()
+            val place = if (deviceHasLocation()) currentLocation() else null
             val city = place?.let { found -> onIndex { it.nearest(found.latitude, found.longitude) } }
-            _state.update { it.copy(detecting = false, detectFailed = city == null) }
+            val nearby = if (city == null) citiesNearConnection() else emptyList()
+            _state.update {
+                it.copy(detecting = false, detectFailed = city == null && nearby.isEmpty(), nearby = nearby)
+            }
             if (city != null) select(city, onSaved)
         }
+    }
+
+    private suspend fun citiesNearConnection(): List<City> {
+        val place = try {
+            withTimeoutOrNull(INTERNET_TIMEOUT_MS) { internetLocation.locate() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Mawaqeeti", "Internet location failed: ${e.message}")
+            null
+        }
+        val latitude = place?.latitude ?: return emptyList()
+        val longitude = place.longitude ?: return emptyList()
+        if (place.success == false) return emptyList()
+        return onIndex { it.nearest(latitude, longitude, NEARBY_COUNT) }
     }
 
     /** Most TVs have no GPS and some never answer, so this gives up after a while. */
@@ -146,6 +168,8 @@ class CityPickerViewModel @Inject constructor(
     }
 
     private companion object {
-        const val DETECT_TIMEOUT_MS = 20_000L
+        const val DETECT_TIMEOUT_MS = 10_000L
+        const val INTERNET_TIMEOUT_MS = 10_000L
+        const val NEARBY_COUNT = 6
     }
 }

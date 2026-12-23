@@ -115,10 +115,15 @@ fun SettingsLayout(onBack: () -> Unit, content: @Composable ColumnScope.(Setting
                         )
                     }
                 }
-                key(shown) { // each group starts at its top
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                key(shown) { // each group starts at its top, for the remote too
+                    val top = remember { FocusRequester() }
+                    Column(
+                        Modifier.weight(1f).verticalScroll(rememberScrollState())
+                            .focusProperties { enter = { top } }
+                            .focusGroup()
+                    ) {
                         GroupTitle(stringResource(shown.title))
-                        content(shown)
+                        Column(Modifier.focusRequester(top).focusGroup()) { content(shown) }
                     }
                 }
             }
@@ -269,6 +274,10 @@ private fun soundName(sound: AdhanSound, customName: String?): String = when (so
 
 @Composable
 private fun TimesSettings(state: SettingsState, viewModel: SettingsViewModel) {
+    ToggleRow(
+        stringResource(R.string.iqama_reminder), stringResource(R.string.iqama_reminder_sub),
+        state.iqamaReminder, viewModel::setIqamaReminder
+    )
     Note(stringResource(R.string.iqama_hint))
     PRAYERS.forEach { prayer ->
         val minutes = state.iqamaMinutes[prayer] ?: 0

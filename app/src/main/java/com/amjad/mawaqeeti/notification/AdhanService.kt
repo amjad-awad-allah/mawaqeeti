@@ -10,7 +10,9 @@ import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.ServiceCompat
@@ -32,7 +34,10 @@ class AdhanService : Service() {
     private var player: MediaPlayer? = null
     private var playing: PrayerAlert? = null
     private var focusRequest: AudioFocusRequestCompat? = null
+    private var pausedForFocus = false
     private val audioManager by lazy { getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    private val powerManager by lazy { getSystemService(Context.POWER_SERVICE) as PowerManager }
+    private val handler = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -49,7 +54,7 @@ class AdhanService : Service() {
         }
 
         val adhan = playing?.takeIf { it.isAdhan }
-        if (adhan != null && !alert.isAdhan) {
+        if (adhan != null && !alert.isAdhan && !alert.isIqama) {
             // A reminder for the next prayer must not cut off the adhan. The system still
             // expects startForeground after every start, so show the adhan alert again.
             showForeground(adhan, fullScreen = false)
@@ -57,7 +62,7 @@ class AdhanService : Service() {
         }
 
         showForeground(alert, intent?.getBooleanExtra(EXTRA_FULL_SCREEN, false) == true)
-        play(alert)
+        play(alert, tvWakesUp = intent?.getBooleanExtra(EXTRA_TV_WAKES_UP, false) == true)
         return START_NOT_STICKY
     }
 
@@ -70,7 +75,7 @@ class AdhanService : Service() {
         )
     }
 
-    private fun play(alert: PrayerAlert) {
+    private fun play(alert: PrayerAlert, tvWakesUp: Boolean) {
         releasePlayer()
         if (audioManager.mode != AudioManager.MODE_NORMAL) {
             // In a call, or the phone is ringing: show the alert without sound
@@ -79,8 +84,42 @@ class AdhanService : Service() {
         }
         playing = alert
         requestAudioFocus()
+        if (tvWakesUp) startOnceScreenIsOn(alert, SCREEN_CHECKS) else startPlayer(alert)
+    }
+
+    /**
+     * A TV that is waking up has no sound yet, and the Google app on TVs pauses every player that
+     * starts while the screen is still off (seen on a TCL with Android 12).
+     */
+    private fun startOnceScreenIsOn(alert: PrayerAlert, checksLeft: Int) {
+        if (powerManager.isInteractive || checksLeft == 0) {
+            handler.postDelayed({ startPlayer(alert) }, SCREEN_SETTLE_MS)
+        } else {
+            handler.postDelayed({ startOnceScreenIsOn(alert, checksLeft - 1) }, SCREEN_CHECK_MS)
+        }
+    }
+
+    private fun startPlayer(alert: PrayerAlert) {
         val started = soundsFor(alert).any(::tryPlay)
-        if (!started) finishPlayback()
+        if (started) watchPlayer(secondsStopped = 0) else finishPlayback()
+    }
+
+    /**
+     * Plays on if the TV has paused the player, because it does not do so itself. A sound that
+     * stays stopped for a minute has had its time, and must not come back later by surprise.
+     */
+    private fun watchPlayer(secondsStopped: Int) {
+        handler.postDelayed({
+            val player = player ?: return@postDelayed
+            val stopped = if (player.isPlaying) 0 else secondsStopped + 1
+            if (stopped > MAX_SECONDS_STOPPED) {
+                finishPlayback()
+                return@postDelayed
+            }
+            // Not in the first second: a sound that has just ended is stopped too
+            if (stopped > 1 && !pausedForFocus && powerManager.isInteractive) player.start()
+            watchPlayer(stopped)
+        }, 1_000L)
     }
 
     private fun tryPlay(uri: Uri): Boolean {
@@ -101,7 +140,7 @@ class AdhanService : Service() {
                 true
             }
             candidate.prepare()
-            candidate.start()
+            if (!pausedForFocus) candidate.start()
             player = candidate
             true
         } catch (e: Exception) {
@@ -119,6 +158,8 @@ class AdhanService : Service() {
             AdhanSound.SHORT -> listOf(raw(R.raw.bill))
             else -> listOf(raw(R.raw.athan))
         }
+        // A chime of its own, so that nobody takes it for the adhan or a reminder
+        AlarmPlanner.IQAMA -> listOfNotNull(IqamaChime.file(this)?.let(Uri::fromFile), raw(R.raw.bill))
         15 -> listOf(raw(R.raw.notime))
         60, 30 -> listOf(raw(R.raw.bill))
         // Many TVs have no default notification sound
@@ -145,8 +186,14 @@ class AdhanService : Service() {
                     // The user started something else: do not play over it
                     AudioManager.AUDIOFOCUS_LOSS -> finishPlayback()
                     // For example a phone call
-                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> player?.pause()
-                    AudioManager.AUDIOFOCUS_GAIN -> player?.start()
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                        pausedForFocus = true
+                        player?.pause()
+                    }
+                    AudioManager.AUDIOFOCUS_GAIN -> {
+                        pausedForFocus = false
+                        player?.start()
+                    }
                 }
             }
             .build()
@@ -161,12 +208,14 @@ class AdhanService : Service() {
 
     /** Ends the service but leaves the notification for the user to see. */
     private fun finishPlayback() {
-        playing = null
+        releasePlayer()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
         stopSelf()
     }
 
     private fun releasePlayer() {
+        handler.removeCallbacksAndMessages(null)
+        pausedForFocus = false
         player?.release()
         player = null
         playing = null
@@ -181,11 +230,20 @@ class AdhanService : Service() {
     companion object {
         private const val ACTION_STOP = "com.amjad.mawaqeeti.STOP_ADHAN"
         private const val EXTRA_FULL_SCREEN = "FULL_SCREEN"
+        private const val EXTRA_TV_WAKES_UP = "TV_WAKES_UP"
+        private const val SCREEN_CHECK_MS = 250L
+        private const val SCREEN_CHECKS = 20
+        private const val SCREEN_SETTLE_MS = 2_000L
+        private const val MAX_SECONDS_STOPPED = 60
 
-        /** @throws IllegalStateException if the system does not allow it right now. */
-        fun start(context: Context, alert: PrayerAlert, fullScreen: Boolean) {
+        /**
+         * @param tvWakesUp true if the screen was off and is being turned on for this alert.
+         * @throws IllegalStateException if the system does not allow it right now.
+         */
+        fun start(context: Context, alert: PrayerAlert, fullScreen: Boolean, tvWakesUp: Boolean = false) {
             val intent = alert.writeTo(Intent(context, AdhanService::class.java))
                 .putExtra(EXTRA_FULL_SCREEN, fullScreen)
+                .putExtra(EXTRA_TV_WAKES_UP, tvWakesUp)
             ContextCompat.startForegroundService(context, intent)
         }
 

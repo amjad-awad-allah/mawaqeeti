@@ -1,12 +1,16 @@
 package com.amjad.mawaqeeti.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -33,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 
 val Accent = Color(0xFF64FFDA)
 val Night = Color(0xFF03070C)
@@ -56,7 +62,8 @@ fun Pressable(
     content: @Composable BoxScope.() -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
+    // Not from interactionSource: it misses an item that gets the focus the moment it appears
+    var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) focusedScale else 1f, label = "focus")
 
     val background = when {
@@ -72,6 +79,7 @@ fun Pressable(
             .padding(5.dp)
             .clip(shape)
             .background(background)
+            .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource, LocalIndication.current, role = role, onClick = onClick)
             .padding(contentPadding),
         contentAlignment = contentAlignment
@@ -198,9 +206,41 @@ fun ChoiceRow(title: String, selected: Boolean, onClick: () -> Unit, modifier: M
 @Composable
 fun Modifier.initialFocus(key: Any? = Unit): Modifier {
     val requester = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
     LaunchedEffect(key) {
-        withFrameNanos { } // the item has to be on screen first
-        runCatching { requester.requestFocus() }
+        // The item has to be on screen first, and right after a settings page the window is not ready
+        for (attempt in 1..FOCUS_ATTEMPTS) {
+            withFrameNanos { }
+            if (attempt > 1 && focused) break
+            runCatching { requester.requestFocus() }
+        }
     }
-    return focusRequester(requester)
+    return focusRequester(requester).onFocusChanged { focused = it.isFocused }
+}
+
+private const val FOCUS_ATTEMPTS = 20
+
+/** Three dots that light up one after the other, for work whose length is not known. */
+@Composable
+fun LoadingDots(modifier: Modifier = Modifier, color: Color = LocalContentColor.current) {
+    val turn by rememberInfiniteTransition(label = "dots").animateFloat(
+        initialValue = 0f, targetValue = 3f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)), label = "dots"
+    )
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(3) { dot ->
+            Box(
+                Modifier
+                    .size(9.dp)
+                    .graphicsLayer {
+                        val distance = abs(turn - dot - 0.5f).let { minOf(it, 3f - it) }
+                        val light = (1f - distance).coerceAtLeast(0f)
+                        alpha = 0.3f + 0.7f * light
+                        scaleX = 0.8f + 0.4f * light
+                        scaleY = scaleX
+                    }
+                    .background(color, CircleShape)
+            )
+        }
+    }
 }

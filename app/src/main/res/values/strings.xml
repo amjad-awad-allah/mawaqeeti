@@ -48,7 +48,7 @@
 
     <!-- Toast messages -->
     <string name="alarm_scheduled">Alarm scheduled: %1$s</string>
-    <string name="test_alarm_scheduled">Test scheduled: %1$s in %2$d seconds</string>
+    <string name="test_alarm_scheduled">Test scheduled: %1$s in %2$s seconds</string>
 
     <!-- Additional Localization Strings -->
     <string name="test_lab_title">Test Lab 🧪</string>
@@ -68,11 +68,13 @@
     <string name="channel_15_mins">Reminders (15 minutes)</string>
     <string name="channel_adhan_full">Adhan Alert (Full)</string>
     <string name="channel_default">Adhan Reminders</string>
+    <string name="channel_guard">Getting ready for the adhan</string>
+    <string name="guard_waiting">Waiting for the %1$s adhan</string>
     <string name="channel_desc">Notification channel for prayer times alerts</string>
     <string name="notif_title_now">It is now time for %1$s Adhan</string>
     <string name="notif_title_upcoming">Reminder: %1$s is approaching</string>
     <string name="notif_desc_now">May Allah reward you</string>
-    <string name="notif_desc_upcoming">%1$d minutes remaining until Adhan</string>
+    <string name="notif_desc_upcoming">%1$s minutes remaining until Adhan</string>
     <string name="adhan_time_now">It is now time for the Adhan of</string>
     <string name="close_alert">Dismiss Alert</string>
     
@@ -87,7 +89,7 @@
     <string name="bg_mode_label">Background Mode: %1$s</string>
     <string name="bg_mode_dynamic">Dynamic (Time of Day)</string>
     <string name="bg_mode_lavalamp">Lava Lamp</string>
-    <string name="dashboard_hint">Tap anywhere to show controls</string>
+    <string name="dashboard_hint">Tap the screen for the controls  ·  Back twice to leave</string>
     <string name="close_dashboard">Close Dashboard</string>
 
     <!-- System Screensaver -->
@@ -119,7 +121,7 @@
     <string name="no_city_found">No city found. Try another spelling, or a bigger city nearby.</string>
     <string name="city_saved">City saved: %1$s</string>
     <string name="change_city">Press to change the city</string>
-    <string name="detect_failed">This device could not find its location. Search for your city instead.</string>
+    <string name="detect_failed">Your location could not be found. Check the internet connection, or search for your city.</string>
     <string name="key_space">Space</string>
     <string name="key_clear">Clear</string>
     <string name="key_backspace">Delete the last letter</string>
@@ -191,7 +193,7 @@
     <string name="friday_reminder">Friday prayer reminder</string>
     <string name="friday_reminder_sub">One hour before the prayer. Alerts must be on.</string>
     <string name="notif_title_friday">Friday prayer is near</string>
-    <string name="notif_desc_friday">%1$d minutes left. Remember Surat al-Kahf and prayers upon the Prophet ﷺ</string>
+    <string name="notif_desc_friday">%1$s minutes left. Remember Surat al-Kahf and prayers upon the Prophet ﷺ</string>
     <string name="mode_still">Still background (for slower TVs)</string>
     <string name="test_lab_sub">Try the alerts and the adhan</string>
     <string name="data_sources">City data: GeoNames.org (CC BY 4.0). Prayer times: Aladhan.com.</string>
@@ -204,11 +206,20 @@
     <string name="welcome_finish">Start</string>
     <string name="next">Next</string>
     <string name="welcome_method_text">Automatic suits most people. You can change this later in the settings.</string>
-    <string name="get_current_location_sub">Optional. Asks for the location permission the first time.</string>
-    <string name="location_off">Location is turned off on this device. Turn it on in the device settings, or search for your city.</string>
+    <string name="get_current_location_sub">Optional. Uses the device location, or your internet connection if it has none.</string>
     <string name="screensaver_use">Use Mawaqeeti as the screensaver</string>
     <string name="screensaver_use_sub">Turning it off brings back the previous one.</string>
     <string name="screensaver_show_now">Show the screensaver now</string>
     <string name="screensaver_cannot_show">This TV cannot start it from here. Leave the TV idle to see it.</string>
     <string name="screensaver_refused">This TV did not accept the change.</string>
+    <string name="searching">Searching…</string>
+    <string name="nearby_cities">Choose your city from the nearest ones</string>
+    <string name="key_to_arabic">Arabic</string>
+    <string name="key_to_english">English</string>
+    <string name="dashboard_hint_tv">Press OK or Back for the controls  ·  Back twice to leave</string>
+    <string name="notif_title_iqama">It is now time for the %1$s iqama</string>
+    <string name="iqama_of">%1$s Iqama</string>
+    <string name="iqama_desc">The prayer is starting now</string>
+    <string name="iqama_reminder">Alert at the iqama</string>
+    <string name="iqama_reminder_sub">A short chime, unlike the adhan. Alerts must be on.</string>
 </resources>
