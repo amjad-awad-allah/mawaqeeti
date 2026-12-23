@@ -22,6 +22,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.PrayerTime
 import com.amjad.mawaqeeti.ui.components.*
+import com.amjad.mawaqeeti.ui.theme.Accent
 import com.amjad.mawaqeeti.util.LocaleUtils
 
 @Composable
@@ -130,7 +131,6 @@ private fun TvPrayerItem(prayer: PrayerTime, isNext: Boolean, modifier: Modifier
             LocaleUtils.getPrayerDisplayName(LocalContext.current, prayer.key),
             Modifier.weight(1f), color = color, fontSize = 22.sp, fontWeight = weight
         )
-        if (prayer.isPrayed) Text("✅", Modifier.padding(horizontal = 10.dp), fontSize = 18.sp)
         Text(prayer.time, color = color, fontSize = 22.sp, fontWeight = weight)
     }
 }

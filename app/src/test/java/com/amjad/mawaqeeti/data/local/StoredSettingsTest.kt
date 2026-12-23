@@ -1,0 +1,46 @@
+package com.amjad.mawaqeeti.data.local
+
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.preferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.amjad.mawaqeeti.data.model.StoredTimes
+import com.amjad.mawaqeeti.data.model.Timings
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** The names are written out here on purpose: with another one, an update would lose the user's settings. */
+class StoredSettingsTest {
+
+    @Test
+    fun whatEarlierVersionsSavedIsStillFound() {
+        val prefs = preferencesOf(
+            stringPreferencesKey("prayerTimesJson") to
+                """{"Fajr":"05:11","Dhuhr":"13:30","Asr":"17:00","Maghrib":"20:00","Isha":"21:50","Sunrise":"06:40"}""",
+            stringPreferencesKey("nextDayFajrTime") to "05:09",
+            stringPreferencesKey("lastPrayerDataUpdateDate") to "2027-04-01",
+            stringPreferencesKey("prayerTimesCity") to "Gaza",
+            longPreferencesKey("lastPrayerDataFetchAt") to 1234L,
+            intPreferencesKey("fajrOffset") to 1,
+            intPreferencesKey("dhuhrOffset") to 2,
+            intPreferencesKey("asrOffset") to 3,
+            intPreferencesKey("maghribOffset") to 4,
+            intPreferencesKey("ishaOffset") to -5
+        )
+        assertEquals(
+            StoredTimes(
+                Timings("05:11", "13:30", "17:00", "20:00", "21:50", Sunrise = "06:40"),
+                "05:09", "2027-04-01", "Gaza", 1234L,
+                mapOf("Fajr" to 1, "Dhuhr" to 2, "Asr" to 3, "Maghrib" to 4, "Isha" to -5)
+            ),
+            DataStoreManager.storedTimesOf(prefs)
+        )
+    }
+
+    @Test
+    fun aNewInstallHasNoTimesAndNoAdjustments() = assertEquals(
+        StoredTimes(offsets = mapOf("Fajr" to 0, "Dhuhr" to 0, "Asr" to 0, "Maghrib" to 0, "Isha" to 0)),
+        DataStoreManager.storedTimesOf(emptyPreferences())
+    )
+}

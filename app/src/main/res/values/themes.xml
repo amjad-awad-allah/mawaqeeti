@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.Mawaqeeti" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Dark, so that the TV does not flash white before the first screen is drawn -->
+    <style name="Theme.Mawaqeeti" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+    </style>
 </resources>

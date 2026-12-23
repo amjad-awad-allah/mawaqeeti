@@ -15,9 +15,11 @@ import javax.inject.Singleton
 /**
  * Hands planned alarms to [AlarmManager].
  *
- * The adhan uses [AlarmManager.setAlarmClock], which the system never delays, even in
- * Doze. Reminders use setExactAndAllowWhileIdle. Setting an alarm again replaces the
- * previous one for the same prayer + phase, so this is safe to call at any time.
+ * The adhan and the reminder before it use [AlarmManager.setAlarmClock], which the system never
+ * delays, even in Doze. The reminder does so for [WakeGuardService]: a TV in standby wakes on its
+ * own shortly before an alarm clock, so it wakes before the reminder and once more before the adhan.
+ * The others use setExactAndAllowWhileIdle. Setting an alarm again replaces the previous one for
+ * the same prayer + phase, so this is safe to call at any time.
  */
 @Singleton
 class NotificationScheduler @Inject constructor(
@@ -63,12 +65,12 @@ class NotificationScheduler @Inject constructor(
     }
 
     /**
-     * An adhan far enough away for the TV to fall fast asleep, with the reminder that leads up
-     * to it, because that is what calls [WakeGuardService].
+     * An adhan far enough away for the TV to fall fast asleep, with the two alarms that lead up
+     * to it, because they are what calls [WakeGuardService].
      */
     fun scheduleStandbyTest(prayerKey: String, delayMinutes: Int) {
         val adhanAt = System.currentTimeMillis() + delayMinutes * 60_000L
-        listOf(AlarmPlanner.REMINDER, 0).forEach { phase ->
+        listOf(AlarmPlanner.GUARD, AlarmPlanner.REMINDER, 0).forEach { phase ->
             scheduleAt(prayerKey, phase, adhanAt - phase * 60_000L, testCode(prayerKey, phase), testAdhanAt = adhanAt)
         }
     }
@@ -95,7 +97,7 @@ class NotificationScheduler @Inject constructor(
         )
 
         try {
-            if (minutesBefore == 0) {
+            if (minutesBefore == 0 || minutesBefore == AlarmPlanner.REMINDER) {
                 val showApp = PendingIntent.getActivity(
                     context,
                     0,

@@ -1,14 +1,15 @@
 package com.amjad.mawaqeeti.util
 
 import android.app.ActivityManager
-import android.app.UiModeManager
 import android.content.Context
-import android.content.pm.PackageManager
-import android.content.res.Configuration
+import android.content.Intent
 
 object DeviceUtils {
 
     private const val WEAK_BELOW_BYTES = 1_600L * 1024 * 1024
+
+    /** com.android.tv.frameworkpackagestubs on TVs, without "tv" on other devices. */
+    private const val PLACEHOLDER_PACKAGE = ".frameworkpackagestubs"
 
     /** Many TVs and boxes have 1 to 1.5 GB of memory. A full animated background makes them slow. */
     fun isWeak(context: Context): Boolean {
@@ -18,15 +19,9 @@ object DeviceUtils {
     }
 
     /**
-     * Some TV boxes do not report the television UI mode, so the features count too.
-     * A few report nothing at all. Use DataStoreManager.tvMode, which the user can set.
+     * True if only Android's placeholder would open. TVs without a file picker have one that just
+     * shows a message of its own. Android 11+ needs an entry for [intent] under queries in the manifest.
      */
-    @Suppress("DEPRECATION")
-    fun isTv(context: Context): Boolean {
-        val uiMode = context.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
-        val packages = context.packageManager
-        return uiMode.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
-            packages.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
-            packages.hasSystemFeature(PackageManager.FEATURE_TELEVISION)
-    }
+    fun opensPlaceholder(context: Context, intent: Intent): Boolean =
+        intent.resolveActivity(context.packageManager)?.packageName?.endsWith(PLACEHOLDER_PACKAGE) == true
 }

@@ -1,11 +1,6 @@
 package com.amjad.mawaqeeti.ui.settings
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
-import android.content.Context
-import android.os.Build
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -31,6 +26,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,16 +35,19 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.AdhanSound
+import com.amjad.mawaqeeti.data.model.PRAYER_KEYS
 import com.amjad.mawaqeeti.ui.components.*
+import com.amjad.mawaqeeti.ui.theme.Accent
+import com.amjad.mawaqeeti.ui.theme.Night
 import com.amjad.mawaqeeti.util.CalculationMethods
 import com.amjad.mawaqeeti.util.Countries
 import com.amjad.mawaqeeti.util.DeviceUtils
 import com.amjad.mawaqeeti.util.LocaleUtils
 import com.amjad.mawaqeeti.util.RamadanMode
 import com.amjad.mawaqeeti.util.SystemScreensaver
-import com.amjad.mawaqeeti.widget.PrayerWidgetReceiver
+import kotlin.math.abs
 
-private val PRAYERS = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
+private val DISPLAY_AFTER_CHOICES = listOf(0, 5, 10, 30)
 
 enum class SettingsGroup(@StringRes val title: Int, val icon: ImageVector) {
     LOCATION(R.string.settings_location, Icons.Default.LocationOn),
@@ -64,6 +63,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onCityClick: () -> Unit,
     onTestClick: () -> Unit,
+    onPolicyClick: () -> Unit,
+    onDashboardClick: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -77,72 +78,49 @@ fun SettingsScreen(
                 SettingsGroup.ADHAN -> AdhanSettings(current, viewModel)
                 SettingsGroup.TIMES -> TimesSettings(current, viewModel)
                 SettingsGroup.RAMADAN -> RamadanSettings(current, viewModel)
-                SettingsGroup.DISPLAY -> DisplaySettings(current, viewModel)
-                SettingsGroup.MORE -> MoreSettings(onTestClick)
+                SettingsGroup.DISPLAY -> DisplaySettings(current, viewModel, onDashboardClick)
+                SettingsGroup.MORE -> MoreSettings(onTestClick, onPolicyClick)
             }
         }
     }
 }
 
-/** Wide screens show the list and the chosen group side by side, phones one at a time. */
+/** The list and the chosen group, side by side. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun SettingsLayout(onBack: () -> Unit, content: @Composable ColumnScope.(SettingsGroup) -> Unit) {
-    var open by rememberSaveable { mutableStateOf<SettingsGroup?>(null) }
-
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-        if (maxWidth >= 720.dp) {
-            val shown = open ?: SettingsGroup.LOCATION
-            // Back from the city screen lands on the group that was open
-            val firstShown = remember { shown }
-            Row(
-                Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp)
-            ) {
-                // Going back from the settings leads to the group they belong to, not to the nearest one
-                val shownGroup = remember { FocusRequester() }
-                Column(
-                    Modifier.width(290.dp).verticalScroll(rememberScrollState())
-                        .focusProperties { enter = { shownGroup } }
-                        .focusGroup()
-                ) {
-                    Header(stringResource(R.string.settings_title), onBack)
-                    SettingsGroup.entries.forEach { group ->
-                        GroupRow(
-                            group, selected = group == shown, onClick = { open = group },
-                            modifier = (if (group == shown) Modifier.focusRequester(shownGroup) else Modifier)
-                                .then(if (group == firstShown) Modifier.initialFocus() else Modifier)
-                        )
-                    }
-                }
-                key(shown) { // each group starts at its top, for the remote too
-                    val top = remember { FocusRequester() }
-                    Column(
-                        Modifier.weight(1f).verticalScroll(rememberScrollState())
-                            .focusProperties { enter = { top } }
-                            .focusGroup()
-                    ) {
-                        GroupTitle(stringResource(shown.title))
-                        Column(Modifier.focusRequester(top).focusGroup()) { content(shown) }
-                    }
-                }
+    var shown by rememberSaveable { mutableStateOf(SettingsGroup.LOCATION) }
+    // Back from the city screen lands on the group that was open
+    val firstShown = remember { shown }
+    Row(
+        Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 40.dp, vertical = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(28.dp)
+    ) {
+        // Going back from the settings leads to the group they belong to, not to the nearest one
+        val shownGroup = remember { FocusRequester() }
+        Column(
+            Modifier.width(290.dp).verticalScroll(rememberScrollState())
+                .focusProperties { enter = { shownGroup } }
+                .focusGroup()
+        ) {
+            Header(stringResource(R.string.settings_title), onBack)
+            SettingsGroup.entries.forEach { group ->
+                GroupRow(
+                    group, selected = group == shown, onClick = { shown = group },
+                    modifier = (if (group == shown) Modifier.focusRequester(shownGroup) else Modifier)
+                        .then(if (group == firstShown) Modifier.initialFocus() else Modifier)
+                )
             }
-        } else {
-            val shown = open
-            BackHandler(enabled = shown != null) { open = null }
-            key(shown) {
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    if (shown == null) {
-                        Header(stringResource(R.string.settings_title), onBack)
-                        SettingsGroup.entries.forEach { GroupRow(it, selected = false, onClick = { open = it }) }
-                    } else {
-                        Header(stringResource(shown.title)) { open = null }
-                        content(shown)
-                    }
-                }
+        }
+        key(shown) { // each group starts at its top, for the remote too
+            val top = remember { FocusRequester() }
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState())
+                    .focusProperties { enter = { top } }
+                    .focusGroup()
+            ) {
+                GroupTitle(stringResource(shown.title))
+                Column(Modifier.focusRequester(top).focusGroup()) { content(shown) }
             }
         }
     }
@@ -215,7 +193,8 @@ fun MethodChoices(state: SettingsState, focusCurrent: Boolean = false, onChoose:
 @Composable
 private fun AdhanSettings(state: SettingsState, viewModel: SettingsViewModel) {
     val context = LocalContext.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val openDocument = remember { ActivityResultContracts.OpenDocument() }
+    val picker = rememberLauncherForActivityResult(openDocument) { uri ->
         if (uri != null) {
             viewModel.importAdhan(uri) { worked ->
                 val message = if (worked) R.string.adhan_file_saved else R.string.adhan_file_failed
@@ -236,7 +215,7 @@ private fun AdhanSettings(state: SettingsState, viewModel: SettingsViewModel) {
 
     GroupTitle(stringResource(R.string.sound_per_prayer))
     Note(stringResource(R.string.sound_per_prayer_hint))
-    PRAYERS.forEach { prayer ->
+    PRAYER_KEYS.forEach { prayer ->
         val sound = state.sounds[prayer] ?: AdhanSound.FULL
         Row(verticalAlignment = Alignment.CenterVertically) {
             ActionRow(
@@ -254,10 +233,11 @@ private fun AdhanSettings(state: SettingsState, viewModel: SettingsViewModel) {
     ActionRow(
         stringResource(R.string.choose_adhan_file),
         {
-            runCatching { picker.launch(arrayOf("audio/*")) }.onFailure {
-                // Some TVs have no app that can pick files
-                Toast.makeText(context, R.string.no_file_picker, Toast.LENGTH_LONG).show()
-            }
+            val types = arrayOf("audio/*")
+            val opened = !DeviceUtils.opensPlaceholder(context, openDocument.createIntent(context, types)) &&
+                runCatching { picker.launch(types) }.isSuccess
+            // Many TVs have no app that can pick files
+            if (!opened) Toast.makeText(context, R.string.no_file_picker, Toast.LENGTH_LONG).show()
         },
         subtitle = state.customAdhanName ?: stringResource(R.string.choose_adhan_file_sub),
         leading = { Icon(Icons.Default.AudioFile, null) }
@@ -279,7 +259,7 @@ private fun TimesSettings(state: SettingsState, viewModel: SettingsViewModel) {
         state.iqamaReminder, viewModel::setIqamaReminder
     )
     Note(stringResource(R.string.iqama_hint))
-    PRAYERS.forEach { prayer ->
+    PRAYER_KEYS.forEach { prayer ->
         val minutes = state.iqamaMinutes[prayer] ?: 0
         StepperRow(
             LocaleUtils.getPrayerDisplayName(LocalContext.current, prayer),
@@ -289,11 +269,11 @@ private fun TimesSettings(state: SettingsState, viewModel: SettingsViewModel) {
         )
     }
     GroupTitle(stringResource(R.string.offsets_section))
-    PRAYERS.forEach { prayer ->
+    PRAYER_KEYS.forEach { prayer ->
         val minutes = state.offsets[prayer] ?: 0
         StepperRow(
             LocaleUtils.getPrayerDisplayName(LocalContext.current, prayer),
-            stringResource(R.string.minutes_format, if (minutes > 0) "+" else "", minutes.toString()),
+            stringResource(R.string.minutes_format, LocaleUtils.sign(minutes), abs(minutes).toString()),
             onLess = { viewModel.changeOffset(prayer, -1) },
             onMore = { viewModel.changeOffset(prayer, 1) }
         )
@@ -330,7 +310,7 @@ private fun RamadanSettings(state: SettingsState, viewModel: SettingsViewModel) 
 }
 
 @Composable
-private fun DisplaySettings(state: SettingsState, viewModel: SettingsViewModel) {
+private fun DisplaySettings(state: SettingsState, viewModel: SettingsViewModel, onDashboardClick: () -> Unit) {
     val context = LocalContext.current
     listOf("ar" to R.string.language_arabic, "en" to R.string.language_english).forEach { (code, name) ->
         ChoiceRow(stringResource(name), state.language == code, {
@@ -349,13 +329,16 @@ private fun DisplaySettings(state: SettingsState, viewModel: SettingsViewModel) 
 
     ScreensaverSettings()
 
-    // Only for boxes that do not say they are a TV
-    if (!DeviceUtils.isTv(context)) {
-        GroupTitle(stringResource(R.string.tv_mode))
-        ToggleRow(stringResource(R.string.tv_mode), stringResource(R.string.tv_mode_sub), state.tvMode) {
-            viewModel.setTvMode(it) { LocaleUtils.restartApp(context) }
-        }
+    // Works on every TV, unlike the screensaver above, but only while this app is on screen
+    GroupTitle(stringResource(R.string.display_after))
+    Note(stringResource(R.string.display_after_desc))
+    DISPLAY_AFTER_CHOICES.forEach { minutes ->
+        ChoiceRow(
+            if (minutes == 0) stringResource(R.string.off) else pluralStringResource(R.plurals.display_after_minutes, minutes, minutes.toString()),
+            state.displayAfter == minutes, { viewModel.setDisplayAfter(minutes) }
+        )
     }
+    ActionRow(stringResource(R.string.dashboard_open_now), onDashboardClick, leading = { Icon(Icons.Default.Tv, null) })
 }
 
 @Composable
@@ -385,7 +368,7 @@ private fun ScreensaverSettings() {
             stringResource(R.string.screensaver_open_settings),
             { noPage = !SystemScreensaver.openSettings(context) }
         )
-        if (noPage) Note(stringResource(R.string.screensaver_not_supported))
+        if (noPage) Note(stringResource(R.string.screensaver_no_page))
     }
     if (ours) {
         ActionRow(stringResource(R.string.screensaver_show_now), {
@@ -397,27 +380,11 @@ private fun ScreensaverSettings() {
 }
 
 @Composable
-private fun MoreSettings(onTestClick: () -> Unit) {
-    val context = LocalContext.current
+private fun MoreSettings(onTestClick: () -> Unit, onPolicyClick: () -> Unit) {
     ActionRow(
         stringResource(R.string.test_lab_title), onTestClick,
         subtitle = stringResource(R.string.test_lab_sub), leading = { Icon(Icons.Default.BugReport, null) }
     )
-    ActionRow(
-        stringResource(R.string.add_widget), { requestPinAppWidget(context) },
-        leading = { Icon(Icons.Default.Widgets, null) }
-    )
+    ActionRow(stringResource(R.string.privacy_policy), onPolicyClick, leading = { Icon(Icons.Default.PrivacyTip, null) })
     Note(stringResource(R.string.data_sources))
-}
-
-fun requestPinAppWidget(context: Context) {
-    // Null on TVs without widgets
-    val appWidgetManager: AppWidgetManager? = context.getSystemService(AppWidgetManager::class.java)
-    val myProvider = ComponentName(context, PrayerWidgetReceiver::class.java)
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && appWidgetManager?.isRequestPinAppWidgetSupported == true) {
-        appWidgetManager.requestPinAppWidget(myProvider, null, null)
-    } else {
-        Toast.makeText(context, context.getString(R.string.widget_not_supported), Toast.LENGTH_SHORT).show()
-    }
 }

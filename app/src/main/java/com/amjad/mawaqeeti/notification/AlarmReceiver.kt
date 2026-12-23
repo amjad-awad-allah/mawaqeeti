@@ -75,7 +75,8 @@ class AlarmReceiver : BroadcastReceiver() {
             else -> minutesLeft <= 0
         }
         val isFriday = isFridayReminder(prayerKey, phase, LocalDate.now()) && dataStore.fridayReminder.first()
-        // The Friday alarm comes on every day. Alarms of older versions of the app can still come too
+        // The Friday alarm comes on every day, and the one for the guard is never shown. Alarms of
+        // older versions of the app can still come too
         if (phase > 0 && phase != AlarmPlanner.REMINDER && !isFriday) return
         if (tooLate) {
             Log.w("Mawaqeeti", "Skipped $prayerKey/$phase, $lateMinutes min late")
@@ -91,10 +92,9 @@ class AlarmReceiver : BroadcastReceiver() {
             isFriday = isFriday
         )
         val silent = (alert.isAdhan || alert.isIqama) && alert.sound == AdhanSound.SILENT
-        val isTv = dataStore.tvMode.first()
-        val tvIsOff = isTv && !isScreenOn(context)
+        val tvIsOff = !isScreenOn(context)
         // The adhan turns the TV on. The iqama only shows on a TV that is already on
-        val showScreen = isTv && (alert.isAdhan || alert.isIqama && !tvIsOff)
+        val showScreen = alert.isAdhan || alert.isIqama && !tvIsOff
         val canOpenScreen = canOpenScreenFromBackground(context)
         // If we may not open the adhan screen ourselves, ask the system to do it
         val fullScreen = showScreen && !canOpenScreen
@@ -116,7 +116,7 @@ class AlarmReceiver : BroadcastReceiver() {
         if (showScreen && canOpenScreen) {
             context.startActivity(AdhanActivity.intent(context, prayerKey, alert.isIqama))
         }
-        if (isTv && !tvIsOff && phase > 0) ReminderBanner.show(context, alert)
+        if (!tvIsOff && phase > 0) ReminderBanner.show(context, alert)
     }
 
     private suspend fun iqamaWanted(prayerKey: String): Boolean =

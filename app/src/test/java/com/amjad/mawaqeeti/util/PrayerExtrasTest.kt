@@ -2,13 +2,16 @@ package com.amjad.mawaqeeti.util
 
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.PrayerTime
+import com.amjad.mawaqeeti.data.model.StoredTimes
 import com.amjad.mawaqeeti.data.model.Timings
 import com.amjad.mawaqeeti.notification.AlarmReceiver
 import com.google.gson.Gson
 import org.junit.Assert.*
 import org.junit.Test
+import java.text.Bidi
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.Locale
 
 class PrayerExtrasTest {
 
@@ -68,8 +71,9 @@ class PrayerExtrasTest {
     @Test
     fun noticeSaysTheMostImportantThing() {
         val today = LocalDate.of(2026, 12, 22)
+        val timings = Timings("05:00", "12:00", "15:00", "18:00", "19:30")
         fun notice(has: Boolean = true, date: String = "2026-12-22", city: String? = "Gaza", online: Boolean = true) =
-            TimesStatus.notice(has, date, today, city, "Gaza", online)
+            TimesStatus.notice(StoredTimes(timings.takeIf { has }, date = date, city = city), today, "Gaza", online)
         assertNull(notice())
         assertNull(notice(city = null)) // stored by an older version
         assertEquals(TimesNotice.OFFLINE, notice(online = false))
@@ -121,6 +125,27 @@ class PrayerExtrasTest {
         assertEquals(LocalDate.of(2026, 2, 18), days.first())
         assertEquals(LocalDate.of(2026, 3, 19), days.last())
         assertEquals(30, days.size)
+    }
+
+    @Test
+    fun theDateHasTheCommaOfItsLanguage() {
+        val date = LocalDate.of(2026, 12, 23)
+        assertEquals("الأربعاء، 23 ديسمبر 2026", date.format(LocaleUtils.dateFormatter(Locale("ar"))))
+        assertEquals("Wednesday, 23 December 2026", date.format(LocaleUtils.dateFormatter(Locale("en"))))
+    }
+
+    /** Arabic text runs from right to left, but the sign belongs on the left of the number. */
+    @Test
+    fun theSignStaysLeftOfTheNumberInArabic() {
+        for ((minutes, sign) in listOf(-2 to '-', 2 to '+')) {
+            val text = "${LocaleUtils.sign(minutes)}2 د"
+            val bidi = Bidi(text, Bidi.DIRECTION_RIGHT_TO_LEFT)
+            val levels = ByteArray(text.length) { bidi.getLevelAt(it).toByte() }
+            val shown = text.toList().toTypedArray<Any>()
+            Bidi.reorderVisually(levels, 0, shown, 0, shown.size)
+            assertTrue(shown.joinToString("").contains("${sign}2"))
+        }
+        assertEquals("", LocaleUtils.sign(0))
     }
 
     @Test

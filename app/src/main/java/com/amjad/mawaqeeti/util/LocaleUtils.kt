@@ -4,7 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.os.LocaleList
+import com.amjad.mawaqeeti.R
+import com.amjad.mawaqeeti.data.local.DataStoreManager
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 object LocaleUtils {
@@ -21,7 +25,6 @@ object LocaleUtils {
     /**
      * Applies the given language code ("en" or "ar") to the context.
      * Also sets the correct layout direction (LTR for English, RTL for Arabic).
-     * Should be called in Activity.attachBaseContext().
      */
     fun applyLanguage(context: Context, languageCode: String): Context {
         val locale = Locale(languageCode)
@@ -35,34 +38,39 @@ object LocaleUtils {
     }
 
     /**
+     * For Activity.attachBaseContext(). It has to wait for the setting, because the language must
+     * be known before the first view exists. That is a small file, and only read once.
+     */
+    fun applyChosenLanguage(context: Context): Context =
+        applyLanguage(context, runBlocking { DataStoreManager(context).languageCode.first() })
+
+    /**
      * Returns the display name for a prayer given its English key and the current language code.
      * This keeps all data-layer keys in English ("Fajr", "Dhuhr", etc.)
      * while the UI shows the correct localized name.
      */
     fun getPrayerDisplayName(context: Context, englishKey: String): String {
         return when (englishKey) {
-            "Fajr"    -> context.getString(com.amjad.mawaqeeti.R.string.prayer_fajr)
-            "Dhuhr"   -> context.getString(com.amjad.mawaqeeti.R.string.prayer_dhuhr)
-            "Asr"     -> context.getString(com.amjad.mawaqeeti.R.string.prayer_asr)
-            "Maghrib" -> context.getString(com.amjad.mawaqeeti.R.string.prayer_maghrib)
-            "Isha"    -> context.getString(com.amjad.mawaqeeti.R.string.prayer_isha)
+            "Fajr"    -> context.getString(R.string.prayer_fajr)
+            "Dhuhr"   -> context.getString(R.string.prayer_dhuhr)
+            "Asr"     -> context.getString(R.string.prayer_asr)
+            "Maghrib" -> context.getString(R.string.prayer_maghrib)
+            "Isha"    -> context.getString(R.string.prayer_isha)
             else      -> englishKey
         }
     }
 
-    /**
-     * Converts a localized display prayer name back to its English key
-     * (needed when the data layer expects English keys like "Fajr").
-     */
-    fun getEnglishKey(localizedName: String): String {
-        return when (localizedName) {
-            "الفجر", "Fajr"    -> "Fajr"
-            "الظهر", "Dhuhr"   -> "Dhuhr"
-            "العصر", "Asr"     -> "Asr"
-            "المغرب", "Maghrib" -> "Maghrib"
-            "العشاء", "Isha"   -> "Isha"
-            else               -> localizedName
-        }
+    /** Like "Wednesday, 23 December 2026", with the comma of the language. */
+    fun dateFormatter(locale: Locale): DateTimeFormatter {
+        val comma = if (locale.language == "ar") "،" else ","
+        return DateTimeFormatter.ofPattern("EEEE$comma d MMMM yyyy", locale)
+    }
+
+    /** The sign of an adjustment. The mark in front keeps it left of the number in Arabic too: -2, not 2-. */
+    fun sign(minutes: Int): String = when {
+        minutes > 0 -> "\u200E+"
+        minutes < 0 -> "\u200E-"
+        else -> ""
     }
 
     /**

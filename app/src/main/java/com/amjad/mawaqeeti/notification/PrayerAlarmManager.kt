@@ -1,11 +1,7 @@
 package com.amjad.mawaqeeti.notification
 
 import com.amjad.mawaqeeti.data.local.DataStoreManager
-import com.amjad.mawaqeeti.data.model.Timings
 import com.amjad.mawaqeeti.data.repository.PrayerRepository
-import com.amjad.mawaqeeti.util.PrayerCalculator
-import com.amjad.mawaqeeti.util.PrayerMapper
-import com.google.gson.Gson
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -27,40 +23,18 @@ import javax.inject.Singleton
 class PrayerAlarmManager @Inject constructor(
     private val dataStore: DataStoreManager,
     private val repository: PrayerRepository,
-    private val scheduler: NotificationScheduler,
-    private val gson: Gson
+    private val scheduler: NotificationScheduler
 ) {
     private val mutex = Mutex()
 
     /** Reschedules everything from stored times. Needs no network. */
     suspend fun rescheduleFromCache() = mutex.withLock {
-        val json = dataStore.prayerTimesJson.first() ?: return@withLock
         val now = LocalDateTime.now()
-        val storedForToday = dataStore.lastUpdateDate.first() == now.toLocalDate().toString()
-
-        val offsets = dataStore.prayerOffsets.first()
-        // "Prayed" marks belong to the day the times were fetched for. If today's refresh
-        // has not worked yet, ignore them rather than skip an adhan.
-        val states = if (storedForToday) dataStore.prayerStates.first() else emptyMap()
-        val nextDayFajr = dataStore.nextDayFajrTime.first()
-        val tomorrowFajr = if (storedForToday) nextDayFajr else null
-
-        val timings = AlarmPlanner.timingsForToday(
-            stored = gson.fromJson(json, Timings::class.java),
-            nextDayFajr = nextDayFajr,
-            storedForToday = storedForToday
-        )
+        val times = dataStore.storedTimes.first().on(now.toLocalDate()) ?: return@withLock
         scheduler.schedule(
-            AlarmPlanner.plan(
-                prayers = PrayerMapper.build(timings, offsets, states),
-                now = now,
-                tomorrowFajr = tomorrowFajr?.let {
-                    PrayerCalculator.applyOffsets(it, offsets["Fajr"] ?: 0)
-                },
-                iqamaMinutes = dataStore.iqamaMinutes.first()
-            ),
+            AlarmPlanner.plan(times.prayers, now, times.tomorrowFajr, dataStore.iqamaMinutes.first()),
             guardLanguage = dataStore.languageCode.first()
-                .takeIf { dataStore.tvMode.first() && dataStore.notificationsEnabled.first() }
+                .takeIf { dataStore.notificationsEnabled.first() }
         )
     }
 
@@ -75,7 +49,7 @@ class PrayerAlarmManager @Inject constructor(
     }
 }
 
-/** For classes Hilt cannot inject directly, such as workers and widget callbacks. */
+/** For classes Hilt cannot inject directly, such as workers. */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface PrayerAlarmEntryPoint {

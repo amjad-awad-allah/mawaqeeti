@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the TV shows for the app on its home screen: 16:9, with the app's name, as Google Play asks.
+     Fits any size that the TV draws it at, which needs Android 8 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#000000" />
+        </shape>
+    </item>
+    <item>
+        <inset
+            android:drawable="@drawable/banner_art"
+            android:insetLeft="45%"
+            android:insetTop="1.1%"
+            android:insetRight="0%"
+            android:insetBottom="1.1%" />
+    </item>
+    <item android:drawable="@drawable/banner_name" />
+</layer-list>

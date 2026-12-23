@@ -21,22 +21,23 @@ import androidx.compose.ui.unit.dp
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.PrayerTime
 import com.amjad.mawaqeeti.ui.components.lastUpdateText
+import com.amjad.mawaqeeti.ui.theme.Accent
 import com.amjad.mawaqeeti.util.LocaleUtils
+import com.amjad.mawaqeeti.util.NextPrayer
+import com.amjad.mawaqeeti.util.PrayerCalculator
 import com.amjad.mawaqeeti.util.hijriDateText
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-private val Accent = Color(0xFF64FFDA)
 
 /** Shifts of the whole content, one per minute, so nothing burns into the panel. */
 private val DriftSteps = listOf(
     0 to 0, 1 to 0, 1 to 1, 0 to 1, -1 to 1, -1 to 0, -1 to -1, 0 to -1, 1 to -1
 )
 
+/** @param state null until the settings are read. */
 @Composable
-fun PrayerScreensaver(state: ScreensaverState, onPrayerTime: () -> Unit) {
+fun PrayerScreensaver(state: ScreensaverState?, onPrayerTime: () -> Unit) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     val currentState by rememberUpdatedState(state)
     val currentOnPrayerTime by rememberUpdatedState(onPrayerTime)
@@ -46,14 +47,14 @@ fun PrayerScreensaver(state: ScreensaverState, onPrayerTime: () -> Unit) {
         while (true) {
             now = LocalDateTime.now()
             upcoming?.let {
-                if (currentState.notificationsEnabled && hasJustStarted(it, now)) currentOnPrayerTime()
+                if (currentState?.notificationsEnabled == true && hasJustStarted(it, now)) currentOnPrayerTime()
             }
-            upcoming = currentState.nextPrayer(now)
+            upcoming = currentState?.let { PrayerCalculator.nextPrayer(it.times, now) }
             delay(1000L - System.currentTimeMillis() % 1000L)
         }
     }
 
-    if (state.isLoaded) {
+    if (state != null) {
         ScreensaverContent(state, now)
     } else {
         Box(Modifier.fillMaxSize().background(Color.Black))
@@ -74,33 +75,23 @@ fun ScreensaverContent(state: ScreensaverState, now: LocalDateTime) {
             if (state.languageCode == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-            val landscape = maxWidth > maxHeight
             // TVs report very different dp sizes, so sizes follow the real screen, not the density.
-            val unit = if (landscape) minOf(maxWidth / 960, maxHeight / 540)
-                       else minOf(maxWidth / 480, maxHeight / 860)
+            val unit = minOf(maxWidth / 960, maxHeight / 540)
             val (driftX, driftY) = DriftSteps[(now.hour * 60 + now.minute) % DriftSteps.size]
-            val next = state.nextPrayer(now)
+            val next = PrayerCalculator.nextPrayer(state.times, now)
 
-            val contentModifier = Modifier
-                .fillMaxSize()
-                .offset(x = unit * 12 * driftX, y = unit * 10 * driftY)
-                // Leaves room for the drift and for TVs that crop the picture edges
-                .padding(horizontal = unit * 60, vertical = unit * 40)
-
-            if (landscape) {
-                Row(contentModifier, verticalAlignment = Alignment.CenterVertically) {
-                    ClockColumn(state, now, next, unit, Alignment.Start, Modifier.weight(1.3f))
-                    Spacer(Modifier.width(unit * 40))
-                    PrayerColumn(state.prayers, next, unit, Modifier.weight(1f))
-                }
-            } else {
-                Column(
-                    contentModifier,
-                    verticalArrangement = Arrangement.spacedBy(unit * 40, Alignment.CenterVertically)
-                ) {
-                    ClockColumn(state, now, next, unit, Alignment.CenterHorizontally, Modifier.fillMaxWidth())
-                    PrayerColumn(state.prayers, next, unit, Modifier.fillMaxWidth())
-                }
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .offset(x = unit * 12 * driftX, y = unit * 10 * driftY)
+                    // Leaves room for the drift and for TVs that crop the picture edges
+                    .padding(horizontal = unit * 60, vertical = unit * 40),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ClockColumn(state, now, next, unit, Modifier.weight(1.3f))
+                Spacer(Modifier.width(unit * 40))
+                val prayers = state.times.on(now.toLocalDate())?.prayers.orEmpty()
+                PrayerColumn(PrayerCalculator.withNext(prayers, next), next, unit, Modifier.weight(1f))
             }
         }
     }
@@ -112,19 +103,15 @@ private fun ClockColumn(
     now: LocalDateTime,
     next: NextPrayer?,
     unit: Dp,
-    alignment: Alignment.Horizontal,
     modifier: Modifier
 ) {
     val locale = remember(state.languageCode) { Locale(state.languageCode) }
-    val dateFormatter = remember(locale) {
-        val comma = if (locale.language == "ar") "،" else ","
-        DateTimeFormatter.ofPattern("EEEE$comma d MMMM yyyy", locale)
-    }
+    val dateFormatter = remember(locale) { LocaleUtils.dateFormatter(locale) }
     val today = now.toLocalDate()
     val context = LocalContext.current
     val hijriDate = remember(today, context) { hijriDateText(context, today) }
 
-    Column(modifier, horizontalAlignment = alignment) {
+    Column(modifier) {
         ScaledText(
             String.format(Locale.US, "%02d:%02d", now.hour, now.minute),
             unit * 120, Color.White, FontWeight.Bold
@@ -143,9 +130,9 @@ private fun ClockColumn(
                 ),
                 unit * 22, Color.White.copy(alpha = 0.75f)
             )
-            ScaledText(formatCountdown(now, next.at), unit * 44, Accent, FontWeight.Bold)
-            if (state.storedDate != today.toString()) {
-                val updated = lastUpdateText(state.lastFetchAt)
+            ScaledText(PrayerCalculator.countdown(now, next.at), unit * 44, Accent, FontWeight.Bold)
+            if (state.times.date != today.toString()) {
+                val updated = lastUpdateText(state.times.fetchedAt)
                 ScaledText(
                     listOfNotNull(stringResource(R.string.notice_old), updated).joinToString("\n"),
                     unit * 16, Color(0xFFFFE3A0)

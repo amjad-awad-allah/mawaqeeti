@@ -5,6 +5,7 @@ import android.content.Context
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -102,7 +103,11 @@ class CityPickerViewModel @Inject constructor(
     }
 
     private fun providers(): List<String> =
-        listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+        // The approximate location is enough to find a city. Before Android 12 GPS needs the exact one
+        listOfNotNull(
+            LocationManager.NETWORK_PROVIDER,
+            LocationManager.GPS_PROVIDER.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
+        )
             .filter { runCatching { locationManager.isProviderEnabled(it) }.getOrDefault(false) }
 
     /** False on most TVs. Asking for the location permission would be of no use then. */

@@ -32,17 +32,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.amjad.mawaqeeti.ui.theme.Accent
+import com.amjad.mawaqeeti.ui.theme.Night
 import kotlin.math.abs
-
-val Accent = Color(0xFF64FFDA)
-val Night = Color(0xFF03070C)
-val Panel = Color(0xFF0D1B2A)
 
 /**
  * Anything that can be pressed. The one place that decides how the item under the TV remote
@@ -201,7 +200,7 @@ fun ChoiceRow(title: String, selected: Boolean, onClick: () -> Unit, modifier: M
 
 /**
  * Puts the remote on an item as soon as a screen opens. Without it nothing is highlighted
- * until the first key press. Does nothing on a touch screen.
+ * until the first key press.
  */
 @Composable
 fun Modifier.initialFocus(key: Any? = Unit): Modifier {
@@ -242,5 +241,15 @@ fun LoadingDots(modifier: Modifier = Modifier, color: Color = LocalContentColor.
                     .background(color, CircleShape)
             )
         }
+    }
+}
+
+/** The TV's own screensaver does not start while this is shown. */
+@Composable
+fun KeepScreenOn() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
     }
 }

@@ -109,7 +109,7 @@ object PrayerNotifications {
         )
 
         val builder = NotificationCompat.Builder(context, if (withSound) CHANNEL_FALLBACK else CHANNEL_ALERTS)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title(strings, alert))
             .setContentText(text(strings, alert))
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -117,7 +117,7 @@ object PrayerNotifications {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(openIntent)
-            // Swiping the alert away also stops the sound
+            // Dismissing the alert also stops the sound
             .setDeleteIntent(stopIntent)
             .addAction(0, strings.getString(R.string.close_alert), stopIntent)
 
@@ -141,8 +141,10 @@ object PrayerNotifications {
     fun text(strings: Context, alert: PrayerAlert): String = when {
         alert.isAdhan -> strings.getString(R.string.notif_desc_now)
         alert.isIqama -> strings.getString(R.string.iqama_desc)
-        alert.isFriday -> strings.getString(R.string.notif_desc_friday, alert.minutesLeft.toString())
-        else -> strings.getString(R.string.notif_desc_upcoming, alert.minutesLeft.toString())
+        else -> strings.resources.getQuantityString(
+            if (alert.isFriday) R.plurals.notif_desc_friday else R.plurals.notif_desc_upcoming,
+            alert.minutesLeft, alert.minutesLeft.toString()
+        )
     }
 
     private fun createChannels(context: Context, strings: Context) {
@@ -168,7 +170,6 @@ object PrayerNotifications {
 
         listOf(alerts, fallback).forEach {
             it.description = strings.getString(R.string.channel_desc)
-            it.enableVibration(true)
             it.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             manager.createNotificationChannel(it)
         }

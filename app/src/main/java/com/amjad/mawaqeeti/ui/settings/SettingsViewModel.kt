@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.data.model.AdhanSound
+import com.amjad.mawaqeeti.data.model.PRAYER_KEYS
 import com.amjad.mawaqeeti.notification.AdhanService
 import com.amjad.mawaqeeti.notification.CustomAdhan
 import com.amjad.mawaqeeti.notification.PrayerAlarmManager
@@ -36,7 +37,8 @@ data class SettingsState(
     val fridayReminder: Boolean = true,
     val ramadanMode: RamadanMode = RamadanMode.AUTO,
     val backgroundMode: String = "BALANCED",
-    val tvMode: Boolean = false
+    /** See [DataStoreManager.displayAfterMinutes]. */
+    val displayAfter: Int = 0
 )
 
 @HiltViewModel
@@ -48,8 +50,8 @@ class SettingsViewModel @Inject constructor(
 
     /** Null until the stored settings are read, so that no wrong value ever shows. */
     val state: StateFlow<SettingsState?> = combine(
-        combine(dataStore.languageCode, dataStore.location, dataStore.calculationMethod, dataStore.lavaPerformanceMode, dataStore.tvMode) {
-            language, location, method, background, tvMode ->
+        combine(dataStore.languageCode, dataStore.location, dataStore.calculationMethod, dataStore.lavaPerformanceMode, dataStore.displayAfterMinutes) {
+            language, location, method, background, displayAfter ->
             SettingsState(
                 language = language,
                 cityName = location.cityName(language),
@@ -57,7 +59,7 @@ class SettingsViewModel @Inject constructor(
                 countryName = location.country,
                 method = method,
                 backgroundMode = background,
-                tvMode = tvMode
+                displayAfter = displayAfter
             )
         },
         combine(dataStore.prayerOffsets, dataStore.iqamaMinutes, dataStore.iqamaReminder, ::Triple),
@@ -84,30 +86,23 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun changeOffset(prayer: String, by: Int) = save {
-        dataStore.setOffset(prayer, (dataStore.prayerOffsets.first()[prayer] ?: 0) + by)
+        dataStore.changeOffset(prayer, by)
         alarms.rescheduleFromCache()
     }
 
     fun changeIqama(prayer: String, by: Int) = save {
-        dataStore.setIqamaMinutes(prayer, (dataStore.iqamaMinutes.first()[prayer] ?: 0) + by)
+        dataStore.changeIqamaMinutes(prayer, by)
         alarms.rescheduleFromCache()
     }
 
-    /** Goes to the next sound. The user's own recording is only offered once there is one. */
-    fun nextSound(prayer: String) = save {
-        val options = AdhanSound.entries.filter {
-            it != AdhanSound.CUSTOM || dataStore.customAdhanName.first() != null
-        }
-        val current = dataStore.adhanSounds.first()[prayer] ?: AdhanSound.FULL
-        dataStore.setAdhanSound(prayer, options[(options.indexOf(current) + 1) % options.size])
-    }
+    fun nextSound(prayer: String) = save { dataStore.nextAdhanSound(prayer) }
 
     /** Uses the recording for all prayers. [onResult] gets false if it cannot be played. */
     fun importAdhan(uri: Uri, onResult: (Boolean) -> Unit) = save {
         val name = CustomAdhan.import(context, uri)
         if (name != null) {
             dataStore.setCustomAdhanName(name)
-            Iqama.DEFAULT_MINUTES.keys.forEach { dataStore.setAdhanSound(it, AdhanSound.CUSTOM) }
+            PRAYER_KEYS.forEach { dataStore.setAdhanSound(it, AdhanSound.CUSTOM) }
         }
         onResult(name != null)
     }
@@ -122,21 +117,27 @@ class SettingsViewModel @Inject constructor(
 
     fun stopAdhan() = AdhanService.stop(context)
 
-    fun setNotificationsEnabled(enabled: Boolean) = save { dataStore.setNotificationsEnabled(enabled) }
+    fun setNotificationsEnabled(enabled: Boolean) = save {
+        dataStore.setNotificationsEnabled(enabled)
+        alarms.rescheduleFromCache() // also starts or ends the service that keeps the app alive
+    }
+
     fun setAdhanEnabled(enabled: Boolean) = save { dataStore.setAdhanEnabled(enabled) }
     fun setIqamaReminder(enabled: Boolean) = save { dataStore.setIqamaReminder(enabled) }
     fun setFridayReminder(enabled: Boolean) = save { dataStore.setFridayReminder(enabled) }
     fun setRamadanMode(mode: RamadanMode) = save { dataStore.setRamadanMode(mode) }
     fun setBackgroundMode(mode: String) = save { dataStore.setLavaMode(mode) }
 
+    fun setDisplayAfter(minutes: Int) = save { dataStore.setDisplayAfterMinutes(minutes) }
+
     /** [onSaved] runs once the choice is stored, so the app can restart with it. */
-    fun setTvMode(enabled: Boolean, onSaved: () -> Unit) = save {
-        dataStore.setTvMode(enabled)
+    fun setLanguage(code: String, onSaved: () -> Unit) = save {
+        dataStore.setLanguageCode(code)
         onSaved()
     }
 
-    fun setLanguage(code: String, onSaved: () -> Unit) = save {
-        dataStore.setLanguageCode(code)
+    fun acceptPolicy(onSaved: () -> Unit) = save {
+        dataStore.acceptPolicy()
         onSaved()
     }
 

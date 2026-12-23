@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the TV shows for the app on its home screen before Android 8 (see drawable-v26): 16:9, with the app's name, as Google Play asks -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="320dp"
+        android:height="180dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#000000" />
+        </shape>
+    </item>
+    <item
+        android:width="176dp"
+        android:height="176dp"
+        android:gravity="right|center_vertical">
+        <bitmap
+            android:gravity="fill"
+            android:src="@drawable/banner_art" />
+    </item>
+    <item
+        android:width="320dp"
+        android:height="180dp"
+        android:drawable="@drawable/banner_name" />
+</layer-list>

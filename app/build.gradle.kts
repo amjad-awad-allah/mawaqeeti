@@ -16,17 +16,11 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
         }
     }
 
@@ -35,6 +29,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
         // java.time needs API 26; desugaring makes it work on Android 7 TVs too
         isCoreLibraryDesugaringEnabled = true
+    }
+
+    // The app has its own language setting. Google Play would otherwise install only the
+    // language of the TV, and the other one would be missing
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     buildFeatures {
@@ -57,7 +59,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
 
@@ -73,10 +74,6 @@ dependencies {
     // DataStore
     implementation(libs.datastore.preferences)
 
-    // Glance (Widget)
-    implementation(libs.glance.appwidget)
-    implementation(libs.glance.material3)
-
     // Audio focus for the adhan
     implementation(libs.androidx.media)
 
@@ -89,15 +86,5 @@ dependencies {
     // LavaLamp
     implementation(libs.lavalamp)
 
-    // TV Compose
-    implementation(libs.androidx.tv.foundation)
-    implementation(libs.androidx.tv.material)
-
     testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-    debugImplementation(libs.androidx.compose.ui.tooling)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
-}
+}

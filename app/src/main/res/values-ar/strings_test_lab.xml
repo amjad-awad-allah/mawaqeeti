@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lab_state">هل كل شيء جاهز للأذان القادم؟</string>
-    <string name="lab_state_adhan">الأذان القادم المضبوط في النظام: %1$s</string>
-    <string name="lab_state_no_adhan">⚠️ لا يوجد أذان مضبوط في النظام</string>
+    <string name="lab_state_adhan">التنبيه القادم المضبوط في النظام: %1$s</string>
+    <string name="lab_state_no_adhan">⚠️ لا يوجد تنبيه مضبوط في النظام</string>
     <string name="lab_state_guard">خدمة الخلفية تعمل</string>
     <string name="lab_state_no_guard">⚠️ خدمة الخلفية لا تعمل</string>
     <string name="lab_state_permissions">لا توجد أذونات ناقصة</string>

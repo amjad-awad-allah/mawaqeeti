@@ -7,7 +7,8 @@ import dagger.hilt.android.HiltAndroidApp
 class MawaqeetiApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        com.amjad.mawaqeeti.widget.WidgetUpdateWorker.enqueuePeriodicWork(this)
+        // Left behind by versions that had a home screen widget
+        androidx.work.WorkManager.getInstance(this).cancelUniqueWork("WidgetUpdateWorker")
         com.amjad.mawaqeeti.notification.PrayerRefreshWorker.enqueuePeriodic(this)
     }
 }

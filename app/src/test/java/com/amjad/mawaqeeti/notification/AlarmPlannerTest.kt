@@ -1,8 +1,8 @@
 package com.amjad.mawaqeeti.notification
 
 import com.amjad.mawaqeeti.data.model.PrayerTime
+import com.amjad.mawaqeeti.data.model.StoredTimes
 import com.amjad.mawaqeeti.data.model.Timings
-import com.amjad.mawaqeeti.util.PrayerMapper
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDateTime
@@ -27,7 +27,7 @@ class AlarmPlannerTest {
         var now = at("2026-12-22T00:00")
         repeat(48 * 4) {
             val plan = AlarmPlanner.plan(prayers, now)
-            assertEquals(11, plan.size)
+            assertEquals(16, plan.size)
             assertTrue(plan.all { it.at.isAfter(now) })
             now = now.plusMinutes(15)
         }
@@ -35,9 +35,10 @@ class AlarmPlannerTest {
 
     @Test
     fun oneReminderPerPrayerAndOneMoreForFriday() {
+        // 20 is the silent alarm for the guard
         val phases = AlarmPlanner.plan(prayers, at("2026-12-22T00:00")).groupBy({ it.prayerKey }, { it.minutesBefore })
-        listOf("Fajr", "Asr", "Maghrib", "Isha").forEach { assertEquals(listOf(15, 0), phases[it]) }
-        assertEquals(listOf(60, 15, 0), phases["Dhuhr"])
+        listOf("Fajr", "Asr", "Maghrib", "Isha").forEach { assertEquals(listOf(20, 15, 0), phases[it]) }
+        assertEquals(listOf(60, 20, 15, 0), phases["Dhuhr"])
     }
 
     @Test
@@ -63,13 +64,6 @@ class AlarmPlannerTest {
     }
 
     @Test
-    fun prayedPrayerSkipsTodayButNotTomorrow() {
-        val marked = prayers.map { if (it.key == "Isha") it.copy(isPrayed = true) else it }
-        val plan = AlarmPlanner.plan(marked, at("2026-12-22T15:00"))
-        assertEquals(at("2026-12-23T18:20"), plan.time("Isha", 0))
-    }
-
-    @Test
     fun reminderCanFallOnTheEveningBefore() {
         val early = listOf(PrayerTime("Fajr", "00:10"))
         assertEquals(at("2026-06-20T23:55"), AlarmPlanner.plan(early, at("2026-06-20T20:00")).time("Fajr", 15))
@@ -86,8 +80,9 @@ class AlarmPlannerTest {
     /** What is planned when the Fajr reminder fires and today's times are not fetched yet. */
     private fun planWithYesterdaysTimes(yesterdayFajr: String, todayFajr: String, now: String): List<PlannedAlarm> {
         val stored = Timings(yesterdayFajr, "13:30", "17:00", "20:00", "21:50")
-        val timings = AlarmPlanner.timingsForToday(stored, nextDayFajr = todayFajr, storedForToday = false)
-        return AlarmPlanner.plan(PrayerMapper.build(timings), at(now))
+        val today = at(now).toLocalDate()
+        val times = StoredTimes(stored, nextDayFajr = todayFajr, date = today.minusDays(1).toString()).on(today)!!
+        return AlarmPlanner.plan(times.prayers, at(now), times.tomorrowFajr)
     }
 
     @Test
@@ -101,13 +96,6 @@ class AlarmPlannerTest {
     fun fajrIsNotEarlyBeforeTodaysTimesAreFetched() {
         val plan = planWithYesterdaysTimes("05:10", "05:12", now = "2027-09-10T04:57")
         assertEquals(at("2027-09-10T05:12"), plan.time("Fajr", 0))
-    }
-
-    @Test
-    fun todaysOwnTimesAreKept() {
-        val stored = Timings("05:10", "13:30", "17:00", "20:00", "21:50")
-        assertEquals(stored, AlarmPlanner.timingsForToday(stored, "05:12", storedForToday = true))
-        assertEquals(stored, AlarmPlanner.timingsForToday(stored, null, storedForToday = false))
     }
 
     private val iqama = mapOf("Fajr" to 20, "Dhuhr" to 15, "Asr" to 0, "Maghrib" to 10, "Isha" to 15)
@@ -131,12 +119,5 @@ class AlarmPlannerTest {
         val after = AlarmPlanner.plan(late, at("2026-06-21T00:05"), iqamaMinutes = iqama)
         assertEquals(at("2026-06-21T00:10"), after.time("Isha", AlarmPlanner.IQAMA))
         assertEquals(at("2026-06-21T23:55"), after.time("Isha", 0))
-    }
-
-    @Test
-    fun prayedPrayerHasNoIqamaToday() {
-        val marked = prayers.map { it.copy(isPrayed = it.key == "Dhuhr") }
-        val plan = AlarmPlanner.plan(marked, at("2026-12-22T12:35"), iqamaMinutes = iqama)
-        assertEquals(at("2026-12-23T12:45"), plan.time("Dhuhr", AlarmPlanner.IQAMA))
     }
 }

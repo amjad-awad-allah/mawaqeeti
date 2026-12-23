@@ -1,6 +1,7 @@
 package com.amjad.mawaqeeti.util
 
 import com.amjad.mawaqeeti.data.model.PrayerTime
+import com.amjad.mawaqeeti.data.model.StoredTimes
 import com.amjad.mawaqeeti.data.model.Timings
 import java.time.Duration
 import java.time.LocalDate
@@ -62,17 +63,11 @@ object Ramadan {
 enum class TimesNotice { NO_DATA, OTHER_CITY, OLD, OFFLINE }
 
 object TimesStatus {
-    fun notice(
-        hasTimes: Boolean,
-        storedDate: String?,
-        today: LocalDate,
-        timesCity: String?,
-        selectedCity: String,
-        online: Boolean
-    ): TimesNotice? = when {
-        !hasTimes -> TimesNotice.NO_DATA
-        timesCity != null && timesCity != selectedCity -> TimesNotice.OTHER_CITY
-        storedDate != today.toString() -> TimesNotice.OLD
+    /** @param selectedCity the city the user wants, which can differ from the one the times are for. */
+    fun notice(times: StoredTimes, today: LocalDate, selectedCity: String, online: Boolean): TimesNotice? = when {
+        times.timings == null -> TimesNotice.NO_DATA
+        times.city != null && times.city != selectedCity -> TimesNotice.OTHER_CITY
+        times.date != today.toString() -> TimesNotice.OLD
         !online -> TimesNotice.OFFLINE
         else -> null
     }

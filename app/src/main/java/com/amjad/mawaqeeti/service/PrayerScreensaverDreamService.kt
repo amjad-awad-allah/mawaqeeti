@@ -18,12 +18,9 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.data.repository.PrayerRepository
 import com.amjad.mawaqeeti.ui.screensaver.PrayerScreensaver
-import com.amjad.mawaqeeti.ui.screensaver.ScreensaverState
 import com.amjad.mawaqeeti.ui.screensaver.screensaverState
-import com.google.gson.Gson
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -40,7 +37,6 @@ class PrayerScreensaverDreamService : DreamService(), LifecycleOwner, SavedState
 
     @Inject lateinit var dataStore: DataStoreManager
     @Inject lateinit var repository: PrayerRepository
-    @Inject lateinit var gson: Gson
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateController = SavedStateRegistryController.create(this)
@@ -63,10 +59,10 @@ class PrayerScreensaverDreamService : DreamService(), LifecycleOwner, SavedState
         window.decorView.setViewTreeLifecycleOwner(this)
         window.decorView.setViewTreeSavedStateRegistryOwner(this)
 
-        val stateFlow = dataStore.screensaverState(gson)
+        val stateFlow = dataStore.screensaverState
         setContentView(ComposeView(this).apply {
             setContent {
-                val state by stateFlow.collectAsState(initial = ScreensaverState())
+                val state by stateFlow.collectAsState(initial = null)
                 PrayerScreensaver(state = state, onPrayerTime = ::endForPrayer)
             }
         })
@@ -97,12 +93,6 @@ class PrayerScreensaverDreamService : DreamService(), LifecycleOwner, SavedState
      * screensaver. Without the wake lock, the TV may go to sleep when the dream ends.
      */
     private fun endForPrayer() {
-        lifecycleScope.launch {
-            if (dataStore.tvMode.first()) wakeAndFinish()
-        }
-    }
-
-    private fun wakeAndFinish() {
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         @Suppress("DEPRECATION") // No replacement works from a Service
         powerManager.newWakeLock(

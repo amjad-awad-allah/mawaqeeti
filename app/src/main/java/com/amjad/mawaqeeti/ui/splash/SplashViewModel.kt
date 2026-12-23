@@ -21,8 +21,6 @@ import javax.inject.Inject
  *  1. Refresh prayer times if today's data is not yet cached (with retry).
  *  2. Schedule the upcoming alarms.
  *  3. Signal that the app is ready to navigate to Home.
- *
- * Streak logic has been fully removed — feature deleted.
  */
 @HiltViewModel
 class SplashViewModel @Inject constructor(
@@ -51,7 +49,7 @@ class SplashViewModel @Inject constructor(
                 PrayerRefreshWorker.enqueueNow(context)
             }
 
-            // 2. Mark app as ready → navigate to HomeScreen
+            // 2. Mark app as ready → go on to the home screen
             _isReady.value = true
         }
     }

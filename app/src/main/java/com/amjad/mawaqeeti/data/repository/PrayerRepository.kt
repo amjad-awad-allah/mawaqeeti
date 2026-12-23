@@ -1,10 +1,10 @@
 package com.amjad.mawaqeeti.data.repository
 
+import android.util.Log
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.data.local.SavedLocation
-import com.amjad.mawaqeeti.data.model.AladhanResponse
+import com.amjad.mawaqeeti.data.model.Timings
 import com.amjad.mawaqeeti.data.remote.AladhanApi
-import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -12,20 +12,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
-import androidx.glance.appwidget.updateAll
-import com.amjad.mawaqeeti.widget.PrayerWidget
-import android.content.Context
-import dagger.hilt.android.qualifiers.ApplicationContext
 
 @Singleton
 class PrayerRepository @Inject constructor(
     private val api: AladhanApi,
-    private val dataStore: DataStoreManager,
-    private val gson: Gson,
-    @ApplicationContext private val context: Context
+    private val dataStore: DataStoreManager
 ) {
     private val dateFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
-    private val isoFormatter  = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
     /**
      * Refreshes prayer times from the network if the stored ones are not for today or
@@ -33,16 +26,14 @@ class PrayerRepository @Inject constructor(
      *
      * @return true if the stored times are now right.
      *
-     * Uses exponential back-off retry: 3 attempts with 2s, 4s delays between
-     * retries. This guarantees the app recovers from transient network failures
-     * (e.g., slow boot, flaky connection) without user intervention.
+     * Tries again after 2 and 4 seconds, for example on a TV that is not online yet.
      */
     suspend fun refreshPrayerTimesIfNecessary(): Boolean {
         // Before that the city is only our default, and its adhan would ring at the wrong times
         if (!dataStore.welcomeDone.first()) return false
 
         val today    = LocalDate.now()
-        val todayStr = today.format(isoFormatter)
+        val todayStr = today.toString()
         val location = dataStore.location.first()
         val method   = dataStore.effectiveMethod.first()
         val source   = "${location.city}|${location.country}|${location.latitude}|${location.longitude}|$method"
@@ -51,55 +42,35 @@ class PrayerRepository @Inject constructor(
             return true // Already fresh, skip
         }
 
-        val maxAttempts = 3
-        val baseDelayMs = 2_000L
-
-        repeat(maxAttempts) { attempt ->
+        repeat(MAX_ATTEMPTS) { attempt ->
             try {
-                // Fetch today's prayer times
-                val response = fetch(today, location, method)
-
-                // Fetch tomorrow's Fajr for countdown display
-                val tomorrowResponse = fetch(today.plusDays(1), location, method)
-
-                val nextFajr = tomorrowResponse.data.timings.Fajr
-                val json     = gson.toJson(response.data.timings)
-
-                dataStore.savePrayerTimes(json, nextFajr, todayStr, source, location.city)
-                PrayerWidget().updateAll(context)
-
-                return true // Success – exit the retry loop
+                val timings = fetch(today, location, method)
+                val tomorrow = fetch(today.plusDays(1), location, method)
+                dataStore.savePrayerTimes(timings, tomorrow.Fajr, todayStr, source, location.city)
+                return true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val isLastAttempt = attempt == maxAttempts - 1
-                if (isLastAttempt) {
-                    // All retries exhausted – log and give up gracefully
-                    android.util.Log.e(
-                        "Mawaqeeti",
-                        "Prayer time refresh failed after $maxAttempts attempts: ${e.message}"
-                    )
-                } else {
-                    // Exponential back-off: 2s, 4s
-                    val backoffMs = baseDelayMs * (1L shl attempt)
-                    android.util.Log.w(
-                        "Mawaqeeti",
-                        "Prayer time refresh attempt ${attempt + 1} failed, retrying in ${backoffMs}ms: ${e.message}"
-                    )
-                    delay(backoffMs)
-                }
+                Log.w("Mawaqeeti", "Fetching the times failed (${attempt + 1} of $MAX_ATTEMPTS): ${e.message}")
+                if (attempt < MAX_ATTEMPTS - 1) delay(FIRST_PAUSE_MS shl attempt)
             }
         }
         return false
     }
 
     /** By coordinates, which are exact. Places saved by older versions only have a name. */
-    private suspend fun fetch(date: LocalDate, location: SavedLocation, method: Int): AladhanResponse {
+    private suspend fun fetch(date: LocalDate, location: SavedLocation, method: Int): Timings {
         val day = date.format(dateFormatter)
-        return if (location.latitude != null && location.longitude != null) {
+        val response = if (location.latitude != null && location.longitude != null) {
             api.getTimingsByLocation(day, location.latitude, location.longitude, method)
         } else {
             api.getTimings(day, location.city, location.country, method)
         }
+        return response.data.timings
+    }
+
+    private companion object {
+        const val MAX_ATTEMPTS = 3
+        const val FIRST_PAUSE_MS = 2_000L
     }
 }

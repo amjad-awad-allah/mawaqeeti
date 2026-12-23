@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.ui.home.HomeUiState
+import com.amjad.mawaqeeti.ui.theme.Accent
 import com.amjad.mawaqeeti.util.LocaleUtils
 import com.amjad.mawaqeeti.util.TimesNotice
 import java.time.Instant

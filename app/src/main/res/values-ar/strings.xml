@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">مواقيتي</string>
-    <string name="widget_name">مواقيتي</string>
 
     <!-- Prayer Names (display) -->
     <string name="prayer_fajr">الفجر</string>
@@ -10,44 +9,26 @@
     <string name="prayer_isha">العشاء</string>
 
     <!-- Home Screen -->
-    <string name="app_title">مواقيتي</string>
     <string name="next_prayer_label">الصلاة القادمة: %1$s</string>
     <string name="loading">تحميل…</string>
-    <string name="daily_prayers">الصلوات المفروضة</string>
-    <string name="today">اليوم</string>
-    <string name="now_badge">الآن</string>
-    <string name="mashallah">🎉 ما شاء الله</string>
-    <string name="all_prayers_done">أتممت جميع صلوات اليوم بنجاح</string>
-    <string name="alhamdulillah">الحمد لله</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">الإعدادات</string>
     <string name="back">رجوع</string>
     <string name="offsets_section">تعديل التواقيت (دقائق)</string>
     <string name="performance_section">أداء الخلفية السائلة</string>
-    <string name="mode_full">أداء كامل (بصمة بصرية قصوى)</string>
+    <string name="mode_full">أداء كامل (أجمل شكل)</string>
     <string name="mode_balanced">متوازن (موصى به)</string>
     <string name="enable_notifications">تفعيل التنبيهات</string>
-    <string name="enable_notifications_sub">تنبيهات قبل موعد الصلاة</string>
+    <string name="enable_notifications_sub">التذكير قبل الأذان بربع ساعة، والأذان، والإقامة. إيقافها يوقف الكل.</string>
     <string name="enable_adhan">صوت الأذان</string>
     <string name="enable_adhan_sub">تشغيل الأذان عند الموعد</string>
-    <string name="widget_desc">أضف تطبيق \'مواقيتي\' المصغر مباشرة إلى شاشتك الرئيسية للوصول السريع.</string>
-    <string name="add_widget">إضافة الويدجت للشاشة الرئيسية</string>
-    <string name="widget_not_supported">واجهة جهازك لا تدعم الإضافة التلقائية، يرجى إضافته يدوياً</string>
     <string name="language_english">English</string>
     <string name="language_arabic">العربية</string>
 
-    <!-- Widget -->
-    <string name="prayed_button">أديت الصلاة ✅</string>
-    <string name="loading_widget">تحميل…</string>
-    <string name="praised_widget">تقبل الله منك 🤲</string>
-
     <!-- Adhan Screen -->
-    <string name="adhan_time">حان وقت الصلاة</string>
-    <string name="adhan_done">تم</string>
 
     <!-- Toast messages -->
-    <string name="alarm_scheduled">تم جدولة التنبيه: %1$s</string>
     <string name="test_alarm_scheduled">تم جدولة اختبار: %1$s بعد %2$s ث</string>
 
     <!-- Additional Localization Strings -->
@@ -55,7 +36,6 @@
     <string name="time_left_to_adhan">متبقي على رفع الأذان</string>
     <string name="today_prayers">صلوات اليوم</string>
     <string name="minutes_format">%1$s%2$s د</string>
-    <string name="prayer_accepted">تقبل الله منك صلاة %1$s 🤲</string>
 
     <!-- Permission Dialog -->
     <string name="permission_dialog_title">تصريح التنبيه التلقائي 🕌</string>
@@ -64,8 +44,6 @@
     <string name="permission_dialog_dismiss">ليس الآن</string>
 
     <!-- Notification Channels & Messages -->
-    <string name="channel_hour_half">تنبيهات (ساعة/نصف ساعة)</string>
-    <string name="channel_15_mins">تنبيهات (15 دقيقة)</string>
     <string name="channel_adhan_full">تنبيه الأذان (الكامل)</string>
     <string name="channel_default">تنبيهات الأذان</string>
     <string name="channel_guard">الاستعداد للأذان</string>
@@ -74,7 +52,13 @@
     <string name="notif_title_now">حان الآن وقت أذان %1$s</string>
     <string name="notif_title_upcoming">اقترب أذان %1$s</string>
     <string name="notif_desc_now">رفع الله قدرك في الدارين</string>
-    <string name="notif_desc_upcoming">بقي %1$s دقيقة على الأذان</string>
+    <plurals name="notif_desc_upcoming">
+        <item quantity="one">بقيت دقيقة واحدة على الأذان</item>
+        <item quantity="two">بقيت دقيقتان على الأذان</item>
+        <item quantity="few">بقيت %1$s دقائق على الأذان</item>
+        <item quantity="many">بقيت %1$s دقيقة على الأذان</item>
+        <item quantity="other">بقيت %1$s دقيقة على الأذان</item>
+    </plurals>
     <string name="adhan_time_now">حان الآن موعد أذان</string>
     <string name="close_alert">إغلاق التنبيه</string>
     
@@ -82,26 +66,19 @@
     <string name="get_current_location">تحديد موقعي الحالي</string>
     <string name="detecting_location">جاري تحديد الموقع الجغرافي…</string>
     <string name="location_permission_denied">تم رفض إذن الوصول للموقع الجغرافي</string>
-    <string name="search_city_placeholder">اكتب اسم المدينة للبحث…</string>
     
     <!-- Dashboard / Screensaver -->
     <string name="dashboard_title">لوحة عرض الصلاة</string>
     <string name="bg_mode_label">نمط الخلفية: %1$s</string>
     <string name="bg_mode_dynamic">تفاعلي (حسب وقت الصلاة)</string>
     <string name="bg_mode_lavalamp">مصباح اللافا (Lava Lamp)</string>
-    <string name="dashboard_hint">المس الشاشة لإظهار أدوات التحكم  ·  الرجوع مرتين للخروج</string>
-    <string name="close_dashboard">إغلاق لوحة العرض</string>
+    <string name="close_dashboard">إغلاق شاشة العرض</string>
 
     <!-- System Screensaver -->
     <string name="screensaver_section">شاشة التوقف للتلفزيون</string>
-    <string name="screensaver_desc">اعرض الساعة ومواقيت الصلاة عندما يكون التلفزيون خاملاً. افتح إعدادات شاشة التوقف ثم اختر مواقيتي.</string>
+    <string name="screensaver_desc">تعرض الساعة ومواقيت الصلاة عندما يكون التلفاز خاملًا، حتى بعد استخدام تطبيقات أخرى. افتح إعدادات شاشة التوقف في التلفاز واختر مواقيتي. إذا لم تجده في القائمة فهذا التلفاز لا يسمح بذلك، فاستخدم شاشة العرض في الأسفل.</string>
     <string name="screensaver_open_settings">فتح إعدادات شاشة التوقف</string>
-    <string name="screensaver_not_supported">لا توجد صفحة لشاشة التوقف على هذا التلفزيون. شغّل ملف run-on-tv.bat مرة واحدة من الكمبيوتر، وسيظهر هنا زر لتفعيلها.</string>
     <string name="screensaver_no_times">مواقيت الصلاة غير متوفرة بعد. تحقق من الاتصال بالإنترنت.</string>
-
-    <!-- TV mode -->
-    <string name="tv_mode">وضع التلفزيون</string>
-    <string name="tv_mode_sub">فعّله إذا كان هذا الجهاز تلفازاً أو TV Box، لتظهر شاشة الأذان الكاملة وتضيء الشاشة.</string>
 
     <!-- Permission requests when the app opens -->
     <string name="permission_notifications_title">تصريح الإشعارات</string>
@@ -117,6 +94,7 @@
 
     <!-- City, notices, iqama, Ramadan, settings groups and welcome -->
     <string name="choose_city">اختر مدينتك</string>
+    <string name="search_city_placeholder">اكتب اسم المدينة للبحث…</string>
     <string name="choose_city_hint">اكتب حرفين أو ثلاثة ثم اختر، ويتم الحفظ مباشرة.</string>
     <string name="suggested_cities">أكبر المدن في توقيتك</string>
     <string name="results">النتائج</string>
@@ -195,7 +173,13 @@
     <string name="friday_reminder">تذكير صلاة الجمعة</string>
     <string name="friday_reminder_sub">قبل الصلاة بساعة. يجب أن تكون التنبيهات مفعّلة.</string>
     <string name="notif_title_friday">اقتربت صلاة الجمعة</string>
-    <string name="notif_desc_friday">بقي %1$s دقيقة. لا تنسَ سورة الكهف والصلاة على النبي ﷺ</string>
+    <plurals name="notif_desc_friday">
+        <item quantity="one">بقيت دقيقة واحدة. لا تنسَ سورة الكهف والصلاة على النبي ﷺ</item>
+        <item quantity="two">بقيت دقيقتان. لا تنسَ سورة الكهف والصلاة على النبي ﷺ</item>
+        <item quantity="few">بقيت %1$s دقائق. لا تنسَ سورة الكهف والصلاة على النبي ﷺ</item>
+        <item quantity="many">بقيت %1$s دقيقة. لا تنسَ سورة الكهف والصلاة على النبي ﷺ</item>
+        <item quantity="other">بقيت %1$s دقيقة. لا تنسَ سورة الكهف والصلاة على النبي ﷺ</item>
+    </plurals>
     <string name="mode_still">خلفية ثابتة (للأجهزة الأبطأ)</string>
     <string name="test_lab_sub">تجربة التنبيهات والأذان</string>
     <string name="data_sources">بيانات المدن من GeoNames.org برخصة CC BY 4.0، والمواقيت من Aladhan.com</string>
@@ -208,20 +192,52 @@
     <string name="welcome_finish">ابدأ</string>
     <string name="next">التالي</string>
     <string name="welcome_method_text">الخيار التلقائي مناسب لأغلب الناس. يمكنك تغييره لاحقاً من الإعدادات.</string>
-    <string name="get_current_location_sub">اختياري. يستخدم موقع الجهاز، أو اتصال الإنترنت إن لم يتوفر.</string>
+    <string name="get_current_location_sub">اختياري. يبحث عن أقرب مدينة من موقع الجهاز التقريبي. وإن لم يتوفر، تقدّره خدمة ipwho.is من عنوان الإنترنت (IP).</string>
     <string name="screensaver_use">استخدام مواقيتي كشاشة توقف</string>
     <string name="screensaver_use_sub">عند إيقافه تعود شاشة التوقف السابقة.</string>
     <string name="screensaver_show_now">عرض شاشة التوقف الآن</string>
-    <string name="screensaver_cannot_show">لا يمكن تشغيلها من هنا على هذا التلفزيون. اترك التلفزيون دون استخدام لتظهر.</string>
-    <string name="screensaver_refused">لم يقبل هذا التلفزيون التغيير.</string>
+    <string name="screensaver_cannot_show">لا يمكن تشغيلها من هنا على هذا التلفاز. اترك التلفاز دون استخدام لتظهر.</string>
+    <string name="screensaver_refused">لم يقبل هذا التلفاز التغيير.</string>
     <string name="searching">جاري البحث…</string>
     <string name="nearby_cities">اختر مدينتك من الأقرب إليك</string>
     <string name="key_to_arabic">عربي</string>
     <string name="key_to_english">إنجليزي</string>
-    <string name="dashboard_hint_tv">اضغط OK أو زر الرجوع لإظهار أدوات التحكم  ·  الرجوع مرتين للخروج</string>
+    <string name="dashboard_hint">اضغط OK أو زر الرجوع لإظهار أدوات التحكم  ·  الرجوع مرتين للخروج</string>
     <string name="notif_title_iqama">حان الآن وقت إقامة صلاة %1$s</string>
     <string name="iqama_of">إقامة %1$s</string>
     <string name="iqama_desc">قد قامت الصلاة</string>
     <string name="iqama_reminder">تنبيه عند الإقامة</string>
     <string name="iqama_reminder_sub">نغمة قصيرة مختلفة عن الأذان. يجب أن تكون التنبيهات مفعّلة.</string>
+
+    <!-- Privacy policy. Raise PRIVACY_POLICY_VERSION when it changes in a way that matters -->
+    <string name="policy_title">سياسة الخصوصية لتطبيق مواقيتي</string>
+    <string name="privacy_policy">سياسة الخصوصية</string>
+    <string name="policy_hint_consent">اضغط السهم السفلي للقراءة. الأزرار في آخر الصفحة.</string>
+    <string name="policy_hint_read">اضغط السهم السفلي للقراءة.</string>
+    <string name="policy_accept">أوافق وأتابع</string>
+    <string name="policy_decline">لا أوافق، إغلاق</string>
+    <string name="policy_device_title">ما يبقى على هذا الجهاز</string>
+    <string name="policy_device_text">مدينتك وإحداثياتها، وإعداداتك، ومواقيت الصلاة، وملف الأذان الخاص بك إن اخترت ملفًا. لا يطلب التطبيق حسابًا، ولا يعرض إعلانات، ولا يجمع إحصاءات عن استخدامك.</string>
+    <string name="policy_times_title">ما يُرسل لجلب المواقيت</string>
+    <string name="policy_times_text">إحداثيات المدينة التي اخترتها أو اسمها، مع التاريخ وطريقة الحساب. تُرسل إلى خدمة aladhan.com.</string>
+    <string name="policy_location_title">موقعك، فقط إذا طلبت ذلك</string>
+    <string name="policy_location_text">يُستخدم فقط عندما تضغط «تحديد موقعي الحالي». إذا كان الجهاز يعرف موقعه التقريبي، يبحث التطبيق عن أقرب مدينة داخل الجهاز ولا يرسل موقعك. وإلا يسأل خدمة ipwho.is، وهي تقدّر مكانك من عنوان الإنترنت (IP).</string>
+    <string name="policy_services_title">هاتان الخدمتان</string>
+    <string name="policy_services_text">الاتصال بهما مشفّر. وككل موقع على الإنترنت، تريان عنوان IP الخاص بك، ولكل منهما سياسة خصوصية خاصة بها.</string>
+    <string name="policy_delete_title">حذف بياناتك</string>
+    <string name="policy_delete_text">امسح بيانات التطبيق من إعدادات التلفاز، أو أزل التطبيق. يحذف ذلك كل ما حفظه التطبيق.</string>
+    <string name="policy_contact_title">التواصل</string>
+    <string name="policy_contact_text">المطوّر: Amjad. للأسئلة عن الخصوصية: github.com/amjad-awad-allah/mawaqeeti/issues\nآخر تعديل: 23 ديسمبر 2026</string>
+    <string name="display_after">فتح شاشة العرض تلقائيًا</string>
+    <string name="display_after_desc">تظهر الساعة ومواقيت الصلاة عندما لا تستخدم جهاز التحكم لفترة. تعمل على كل تلفاز ما دام تطبيق مواقيتي مفتوحًا، ولا تظهر فوق التطبيقات الأخرى.</string>
+    <plurals name="display_after_minutes">
+        <item quantity="zero">بعد %1$s دقيقة</item>
+        <item quantity="one">بعد دقيقة</item>
+        <item quantity="two">بعد دقيقتين</item>
+        <item quantity="few">بعد %1$s دقائق</item>
+        <item quantity="many">بعد %1$s دقيقة</item>
+        <item quantity="other">بعد %1$s دقيقة</item>
+    </plurals>
+    <string name="dashboard_open_now">فتح شاشة العرض الآن</string>
+    <string name="screensaver_no_page">لا توجد صفحة لشاشة التوقف على هذا التلفاز. استخدم شاشة العرض في الأسفل بدلًا منها.</string>
 </resources>

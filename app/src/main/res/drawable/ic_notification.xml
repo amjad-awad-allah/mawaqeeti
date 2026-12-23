@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android shows only the shape of this icon, in one colour: a drop with a crescent -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,1.500C9.500,6.500 4.500,9.500 4.500,15A7.500,7.500 0,0 0,19.500 15C19.500,9.500 14.500,6.500 12,1.500ZM13.700,11.200A4.200,4.200 0,1 0,13.700 18.800A4.800,4.800 0,0 1,13.700 11.200Z" />
+</vector>

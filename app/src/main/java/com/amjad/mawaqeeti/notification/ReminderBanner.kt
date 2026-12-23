@@ -15,6 +15,9 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.compose.ui.graphics.toArgb
+import com.amjad.mawaqeeti.ui.theme.Accent
+import com.amjad.mawaqeeti.ui.theme.Panel
 import com.amjad.mawaqeeti.util.LocaleUtils
 
 /**
@@ -69,11 +72,11 @@ object ReminderBanner {
         layoutDirection = resources.configuration.layoutDirection
         setPadding(context.dp(32), context.dp(16), context.dp(32), context.dp(16))
         background = GradientDrawable().apply {
-            setColor(Color.parseColor("#F20D1B2A"))
-            setStroke(context.dp(2), ACCENT)
+            setColor(Panel.copy(alpha = 0.95f).toArgb())
+            setStroke(context.dp(2), Accent.toArgb())
             cornerRadius = context.dp(20).toFloat()
         }
-        addView(line(context, title, 24f, ACCENT).apply { typeface = Typeface.DEFAULT_BOLD })
+        addView(line(context, title, 24f, Accent.toArgb()).apply { typeface = Typeface.DEFAULT_BOLD })
         addView(line(context, text, 18f, Color.WHITE))
     }
 
@@ -84,7 +87,4 @@ object ReminderBanner {
     }
 
     private fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-
-    /** The same colour as [com.amjad.mawaqeeti.ui.components.Accent]. */
-    private val ACCENT = Color.parseColor("#64FFDA")
 }

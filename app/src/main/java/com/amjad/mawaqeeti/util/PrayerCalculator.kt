@@ -1,91 +1,51 @@
 package com.amjad.mawaqeeti.util
 
 import com.amjad.mawaqeeti.data.model.PrayerTime
-import java.time.LocalTime
+import com.amjad.mawaqeeti.data.model.StoredTimes
 import java.time.Duration
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+data class NextPrayer(val key: String, val at: LocalDateTime)
+
 object PrayerCalculator {
+
     private val formatter = DateTimeFormatter.ofPattern("HH:mm")
 
     fun applyOffsets(time: String, offsetMinutes: Int): String {
         if (offsetMinutes == 0) return time
-        val prayerTime = LocalTime.parse(time, formatter)
-        return prayerTime.plusMinutes(offsetMinutes.toLong()).format(formatter)
+        return LocalTime.parse(time, formatter).plusMinutes(offsetMinutes.toLong()).format(formatter)
     }
 
     /**
-     * Finds the next upcoming prayer relative to the current time.
+     * The next prayer after [now], or null if no times are stored.
      *
-     * Returns a [Pair] of the next [PrayerTime] and a flag indicating
-     * whether the prayer is on the next calendar day.
-     *
-     * The earliest upcoming one wins, not the first in the list: an offset can move
-     * Isha past midnight, so "00:05" is still ahead at 23:00.
-     *
-     * Uses [PrayerTime.key] (stable English identifier) — never a localized name.
+     * The earliest one ahead wins, not the first in the list: an offset can move Isha past
+     * midnight, so "00:05" is still ahead at 23:00.
      */
-    fun findNextPrayer(
-        prayers: List<PrayerTime>,
-        nextDayFajr: String?,
-        now: LocalTime = LocalTime.now()
-    ): Pair<PrayerTime, Boolean> {
-        fun parse(prayer: PrayerTime) = LocalTime.parse(prayer.time, formatter)
-
-        prayers.filter { now.isBefore(parse(it)) }.minByOrNull(::parse)?.let { return it to false }
-
-        // Nothing is left before midnight → the earliest prayer of tomorrow
-        val fajr = PrayerTime(
-            key  = "Fajr",
-            time = nextDayFajr ?: prayers.find { it.key == "Fajr" }?.time ?: "04:30"
-        )
-        val tomorrow = prayers.filter { it.key != "Fajr" }.map { it.copy(isPrayed = false) } + fajr
-        return tomorrow.minByOrNull(::parse)!! to true
-    }
-
-    /**
-     * Finds the currently "active" prayer — i.e. the latest prayer whose
-     * start time has been reached AND whose time window has NOT yet ended.
-     *
-     * A prayer's time window ends when the NEXT prayer begins.
-     * This prevents a prayer from staying "active" indefinitely past its window.
-     *
-     * Uses [PrayerTime.key] for identification — never localized names.
-     */
-    fun findActivePrayer(prayers: List<PrayerTime>, now: LocalTime = LocalTime.now()): PrayerTime? {
-        prayers.forEachIndexed { index, prayer ->
-            val prayerTime = LocalTime.parse(prayer.time, formatter)
-            val nextPrayerTime = prayers.getOrNull(index + 1)
-                ?.let { LocalTime.parse(it.time, formatter) }
-
-            val hasStarted = !now.isBefore(prayerTime) // now >= prayerTime
-            // A next prayer with an earlier clock time is after midnight, so still ahead
-            val hasNotEnded = nextPrayerTime == null || now.isBefore(nextPrayerTime) ||
-                nextPrayerTime.isBefore(prayerTime)
-
-            if (hasStarted && hasNotEnded) {
-                return prayer
-            }
+    fun nextPrayer(stored: StoredTimes, now: LocalDateTime): NextPrayer? {
+        val today = now.toLocalDate()
+        val times = stored.on(today) ?: return null
+        val tomorrow = times.prayers.map {
+            if (it.key == "Fajr" && times.tomorrowFajr != null) it.copy(time = times.tomorrowFajr) else it
         }
-        return null
+        return listOf(today to times.prayers, today.plusDays(1) to tomorrow)
+            .flatMap { (day, prayers) ->
+                prayers.map { NextPrayer(it.key, day.atTime(LocalTime.parse(it.time, formatter))) }
+            }
+            .filter { it.at.isAfter(now) }
+            .minByOrNull { it.at }
     }
 
-    fun calculateTimeRemaining(
-        prayerTime: String,
-        isNextDay: Boolean,
-        now: LocalTime = LocalTime.now()
-    ): String {
-        val untilTarget = Duration.between(now, LocalTime.parse(prayerTime, formatter))
-        val total = (if (isNextDay) untilTarget.plusDays(1) else untilTarget).seconds.coerceAtLeast(0)
+    /** [prayers] with the time that the countdown to [next] runs to. After Isha that is tomorrow's Fajr. */
+    fun withNext(prayers: List<PrayerTime>, next: NextPrayer?): List<PrayerTime> =
+        prayers.map { if (it.key == next?.key) it.copy(time = next.at.format(formatter)) else it }
+
+    /** From [now] to [target], HH:mm:ss. */
+    fun countdown(now: LocalDateTime, target: LocalDateTime): String {
+        val total = Duration.between(now, target).seconds.coerceAtLeast(0)
         return String.format(Locale.US, "%02d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
-    }
-
-    fun getProgress(prayerStates: Map<*, *>): Int {
-        return prayerStates.values.count { it as Boolean }
-    }
-
-    fun getProgressPercentage(prayerStates: Map<String, Boolean>): Float {
-        return getProgress(prayerStates) / 5f
     }
 }

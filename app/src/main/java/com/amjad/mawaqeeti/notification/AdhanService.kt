@@ -70,14 +70,17 @@ class AdhanService : Service() {
             this,
             PrayerNotifications.NOTIFICATION_ID,
             PrayerNotifications.build(this, alert, fullScreen),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+            // The type for alarm apps, as in WakeGuardService. It only exists since Android 14
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
+            } else 0
         )
     }
 
     private fun play(alert: PrayerAlert, tvWakesUp: Boolean) {
         releasePlayer()
         if (audioManager.mode != AudioManager.MODE_NORMAL) {
-            // In a call, or the phone is ringing: show the alert without sound
+            // In a video call: show the alert without sound
             finishPlayback()
             return
         }
@@ -182,7 +185,7 @@ class AdhanService : Service() {
                 when (change) {
                     // The user started something else: do not play over it
                     AudioManager.AUDIOFOCUS_LOSS -> finishPlayback()
-                    // For example a phone call
+                    // For example a question to the voice assistant
                     AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                         pausedForFocus = true
                         player?.pause()

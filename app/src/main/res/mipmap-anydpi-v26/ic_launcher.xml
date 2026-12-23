@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/black" />
+    <!-- The launcher shows the middle two thirds, so this makes the drop larger. In percent, because
+         a margin in dp would leave little or nothing of the drop where the icon is drawn small -->
+    <foreground>
+        <inset
+            android:drawable="@drawable/banner_art"
+            android:insetLeft="8.3%"
+            android:insetTop="6.5%"
+            android:insetRight="8.3%"
+            android:insetBottom="10.2%" />
+    </foreground>
+</adaptive-icon>

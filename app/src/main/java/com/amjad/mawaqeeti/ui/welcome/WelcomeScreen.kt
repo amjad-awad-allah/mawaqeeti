@@ -32,12 +32,14 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.ui.city.CityPickerScreen
 import com.amjad.mawaqeeti.ui.components.*
+import com.amjad.mawaqeeti.ui.policy.PolicyContent
 import com.amjad.mawaqeeti.ui.settings.MethodChoices
 import com.amjad.mawaqeeti.ui.settings.SettingsViewModel
+import com.amjad.mawaqeeti.ui.theme.Night
 import com.amjad.mawaqeeti.util.AppPermission
 import com.amjad.mawaqeeti.util.AppPermissions
 
-enum class WelcomeStep { LANGUAGE, CITY, METHOD, PERMISSIONS, SOUND }
+enum class WelcomeStep { LANGUAGE, POLICY, CITY, METHOD, PERMISSIONS, SOUND }
 
 /**
  * Shown once, before the home screen.
@@ -47,8 +49,8 @@ enum class WelcomeStep { LANGUAGE, CITY, METHOD, PERMISSIONS, SOUND }
  */
 @Composable
 fun WelcomeScreen(
-    isTv: Boolean,
     onLanguageChanged: () -> Unit,
+    onDecline: () -> Unit,
     onDone: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -62,13 +64,15 @@ fun WelcomeScreen(
         AppBackground(state.backgroundMode, speed = 0.2f, alpha = 0.25f)
         when (step) {
             WelcomeStep.LANGUAGE -> LanguageStep(state.language) { code ->
-                step = WelcomeStep.CITY
+                step = WelcomeStep.POLICY
                 // Saved in any case, so that it no longer follows the language of the device
                 viewModel.setLanguage(code) { if (code != state.language) onLanguageChanged() }
             }
-            WelcomeStep.CITY -> CityPickerScreen(
-                isTv = isTv, onBack = null, onSaved = { step = WelcomeStep.METHOD }
+            // Before the city, because choosing one is what first uses the internet
+            WelcomeStep.POLICY -> PolicyContent(
+                onAccept = { viewModel.acceptPolicy { step = WelcomeStep.CITY } }, onDecline = onDecline
             )
+            WelcomeStep.CITY -> CityPickerScreen(onBack = null, onSaved = { step = WelcomeStep.METHOD })
             WelcomeStep.METHOD -> StepLayout(
                 stringResource(R.string.calculation_method), stringResource(R.string.welcome_method_text)
             ) {
@@ -77,7 +81,7 @@ fun WelcomeScreen(
                     step = WelcomeStep.PERMISSIONS
                 }
             }
-            WelcomeStep.PERMISSIONS -> PermissionsStep(isTv) { step = WelcomeStep.SOUND }
+            WelcomeStep.PERMISSIONS -> PermissionsStep { step = WelcomeStep.SOUND }
             WelcomeStep.SOUND -> SoundStep(
                 onPlay = { viewModel.playAdhan("Dhuhr") },
                 onStop = viewModel::stopAdhan,
@@ -124,21 +128,21 @@ private fun LanguageStep(current: String, onChosen: (String) -> Unit) {
 }
 
 @Composable
-private fun PermissionsStep(isTv: Boolean, onNext: () -> Unit) {
+private fun PermissionsStep(onNext: () -> Unit) {
     val context = LocalContext.current
     val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
         .filterIsInstance<Activity>().firstOrNull()
-    var missing by remember { mutableStateOf(AppPermissions.missing(context, isTv)) }
+    var missing by remember { mutableStateOf(AppPermissions.missing(context)) }
     // The user comes back from a settings page
     LifecycleResumeEffect(Unit) {
-        missing = AppPermissions.missing(context, isTv)
+        missing = AppPermissions.missing(context)
         onPauseOrDispose { }
     }
     fun canExplain() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
     var couldExplainBefore by rememberSaveable { mutableStateOf(false) }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        missing = AppPermissions.missing(context, isTv)
+        missing = AppPermissions.missing(context)
         // Refused twice: Android no longer shows its dialog, so only the settings page is left
         if (!granted && !couldExplainBefore && !canExplain()) {
             AppPermissions.openSettings(context, AppPermission.NOTIFICATIONS)

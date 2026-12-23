@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,7 +19,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
@@ -31,6 +37,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.city.City
 import com.amjad.mawaqeeti.ui.components.*
+import com.amjad.mawaqeeti.ui.theme.Accent
 import com.amjad.mawaqeeti.util.Countries
 import kotlinx.coroutines.delay
 
@@ -41,7 +48,6 @@ private const val KEYS_PER_ROW = 7
 /** @param onBack null hides the back button, for the welcome screen. */
 @Composable
 fun CityPickerScreen(
-    isTv: Boolean,
     onBack: (() -> Unit)?,
     onSaved: () -> Unit,
     viewModel: CityPickerViewModel = hiltViewModel()
@@ -54,9 +60,9 @@ fun CityPickerScreen(
         onSaved()
     }
     val permission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
+        ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted.values.any { it }) {
+        if (granted) {
             viewModel.detect(saved)
         } else {
             Toast.makeText(context, R.string.location_permission_denied, Toast.LENGTH_LONG).show()
@@ -65,7 +71,6 @@ fun CityPickerScreen(
 
     CityPickerContent(
         state = state,
-        isTv = isTv,
         onBack = onBack,
         onQuery = viewModel::setQuery,
         onKey = viewModel::append,
@@ -74,9 +79,7 @@ fun CityPickerScreen(
         onDetect = {
             if (viewModel.deviceHasLocation()) {
                 // Asks only the first time; after that it answers at once
-                permission.launch(
-                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
-                )
+                permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
             } else {
                 viewModel.detect(saved)
             }
@@ -84,10 +87,10 @@ fun CityPickerScreen(
     )
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun CityPickerContent(
     state: CityPickerState,
-    isTv: Boolean,
     onBack: (() -> Unit)?,
     onQuery: (String) -> Unit,
     onKey: (String) -> Unit,
@@ -96,53 +99,26 @@ fun CityPickerContent(
     onDetect: () -> Unit
 ) {
     val busy = searchIsShown(state)
-    if (isTv) {
-        Row(
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = 48.dp, vertical = 28.dp)
-                .onPreviewKeyEvent { typeFromKeyboard(it, onKey, onBackspace) },
-            horizontalArrangement = Arrangement.spacedBy(32.dp)
-        ) {
-            Column(Modifier.width(430.dp)) {
-                PickerTitle(onBack)
-                Spacer(Modifier.height(12.dp))
-                QueryBox(state.query, busy)
-                Spacer(Modifier.height(10.dp))
-                LetterKeys(state.language, onKey, onBackspace, onClear = { onQuery("") })
-            }
-            Results(state, onSelect, onDetect, Modifier.weight(1f))
-        }
-    } else {
-        Column(
-            Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    Row(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 48.dp, vertical = 28.dp)
+            .onPreviewKeyEvent { typeFromKeyboard(it, onKey, onBackspace) },
+        horizontalArrangement = Arrangement.spacedBy(32.dp)
+    ) {
+        // Coming back from the cities leads to the key that was used last, not to the back button
+        Column(Modifier.width(430.dp).focusRestorer().focusGroup()) {
             PickerTitle(onBack)
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = onQuery,
-                placeholder = { Text(stringResource(R.string.search_city_placeholder)) },
-                trailingIcon = { if (busy) LoadingDots(Modifier.padding(end = 12.dp), Accent) },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Accent,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.4f),
-                    cursorColor = Accent,
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    focusedPlaceholderColor = Color.White.copy(alpha = 0.6f),
-                    unfocusedPlaceholderColor = Color.White.copy(alpha = 0.6f)
-                )
-            )
-            Results(state, onSelect, onDetect, Modifier.weight(1f))
+            Spacer(Modifier.height(12.dp))
+            QueryBox(state.query, busy)
+            Spacer(Modifier.height(10.dp))
+            LetterKeys(state.language, onKey, onBackspace, onClear = { onQuery("") })
         }
+        Results(state, onSelect, onDetect, Modifier.weight(1f))
     }
 }
 
-/** Phone remotes and USB keyboards type letters directly. */
+/** Remotes with letters and USB keyboards type letters directly. */
 private fun typeFromKeyboard(event: KeyEvent, onKey: (String) -> Unit, onBackspace: () -> Unit): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     if (event.key == Key.Backspace) {
@@ -274,6 +250,7 @@ private fun LetterKey(label: String, onClick: () -> Unit, modifier: Modifier) {
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Results(
     state: CityPickerState,
@@ -284,7 +261,17 @@ private fun Results(
     val searching = state.query.isNotBlank()
     val cities = if (searching) state.results else state.nearby.ifEmpty { state.suggestions }
 
-    Column(modifier.verticalScroll(rememberScrollState())) {
+    val firstCity = remember { FocusRequester() }
+    // From the keys, the remote would land on the city that happens to be next to the key, but the
+    // first result is the best one. The requester may only be used while a city has it.
+    val toFirstCity = searching && cities.isNotEmpty()
+
+    Column(
+        modifier
+            .focusProperties { enter = { if (toFirstCity) firstCity else FocusRequester.Default } }
+            .focusGroup()
+            .verticalScroll(rememberScrollState())
+    ) {
         if (!searching) {
             ActionRow(
                 stringResource(if (state.detecting) R.string.detecting_location else R.string.get_current_location),
@@ -313,14 +300,15 @@ private fun Results(
                 color = Accent, fontSize = 16.sp
             )
         }
-        cities.forEach { city ->
+        cities.forEachIndexed { index, city ->
             ActionRow(
                 title = city.displayName(state.language),
                 subtitle = listOfNotNull(
                     Countries.displayName(city.countryCode, state.language),
                     city.name.takeIf { it != city.displayName(state.language) }
                 ).joinToString(" · "),
-                onClick = { onSelect(city) }
+                onClick = { onSelect(city) },
+                modifier = if (index == 0) Modifier.focusRequester(firstCity) else Modifier
             )
         }
     }

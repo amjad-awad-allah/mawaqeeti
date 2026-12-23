@@ -12,15 +12,11 @@ import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.notification.AdhanService
 import com.amjad.mawaqeeti.ui.home.TvAdhanScreen
 import com.amjad.mawaqeeti.ui.home.TvIqamaScreen
-import com.amjad.mawaqeeti.ui.screensaver.screensaverState
 import com.amjad.mawaqeeti.ui.theme.ThemeMawaqeeti
 import com.amjad.mawaqeeti.util.Iqama
 import com.amjad.mawaqeeti.util.LocaleUtils
-import com.google.gson.Gson
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import java.time.LocalTime
+import java.time.LocalDateTime
 
 /**
  * The full-screen adhan, and the iqama after it. Turns the screen on and keeps it on while it is showing.
@@ -33,8 +29,7 @@ class AdhanActivity : ComponentActivity() {
     private var alertCount by mutableIntStateOf(0)
 
     override fun attachBaseContext(newBase: Context) {
-        val langCode = runBlocking { DataStoreManager(newBase).languageCode.first() }
-        super.attachBaseContext(LocaleUtils.applyLanguage(newBase, langCode))
+        super.attachBaseContext(LocaleUtils.applyChosenLanguage(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,16 +42,17 @@ class AdhanActivity : ComponentActivity() {
         val dataStore = DataStoreManager(this)
         setContent {
             val background by dataStore.lavaPerformanceMode.collectAsState(initial = "BATTERY_SAVER")
-            val state by remember { dataStore.screensaverState(Gson()) }.collectAsState(initial = null)
+            val times by dataStore.storedTimes.collectAsState(initial = null)
             val iqamaMinutes by dataStore.iqamaMinutes.collectAsState(initial = emptyMap())
-            var now by remember { mutableStateOf(LocalTime.now()) }
+            var now by remember { mutableStateOf(LocalDateTime.now()) }
             LaunchedEffect(Unit) {
                 while (true) {
-                    now = LocalTime.now()
+                    now = LocalDateTime.now()
                     delay(1000)
                 }
             }
-            val iqama = Iqama.countdown(state?.prayers.orEmpty().filter { it.key == prayerKey }, iqamaMinutes, now)
+            val prayers = times?.on(now.toLocalDate())?.prayers.orEmpty().filter { it.key == prayerKey }
+            val iqama = Iqama.countdown(prayers, iqamaMinutes, now.toLocalTime())
 
             ThemeMawaqeeti {
                 // A new alert restarts the auto-close timer

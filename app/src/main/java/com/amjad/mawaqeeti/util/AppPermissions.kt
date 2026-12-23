@@ -42,11 +42,10 @@ object AppPermissions {
     private const val ACTION_TCL_PERMISSIONS = "com.tcl.guard.action.PermissionShield"
     private val AUTO_START_OPS = listOf("android:auto_start", "android:assoc_start")
 
-    /** @param isTv see DataStoreManager.tvMode */
-    fun missing(context: Context, isTv: Boolean): List<AppPermission> =
-        AppPermission.entries.filter { isMissing(context, it, isTv) }
+    fun missing(context: Context): List<AppPermission> =
+        AppPermission.entries.filter { isMissing(context, it) }
 
-    private fun isMissing(context: Context, permission: AppPermission, isTv: Boolean): Boolean {
+    private fun isMissing(context: Context, permission: AppPermission): Boolean {
         return when (permission) {
             AppPermission.NOTIFICATIONS -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -55,18 +54,18 @@ object AppPermissions {
             AppPermission.EXACT_ALARM -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                 !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
-            AppPermission.OVERLAY -> isTv && !Settings.canDrawOverlays(context)
+            AppPermission.OVERLAY -> !Settings.canDrawOverlays(context)
 
-            AppPermission.FULL_SCREEN -> isTv && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            AppPermission.FULL_SCREEN -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
                 !Settings.canDrawOverlays(context) &&
                 !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 
             // Asked only where the page exists. Elsewhere run-on-tv.bat allows it.
-            AppPermission.WAKE_SCREEN -> isTv && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            AppPermission.WAKE_SCREEN -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
                 !canWakeScreen(context) &&
                 wakeScreenIntent(context).resolveActivity(context.packageManager) != null
 
-            AppPermission.AUTO_START -> isTv && AUTO_START_OPS.any { isOpAllowed(context, it) == false } &&
+            AppPermission.AUTO_START -> AUTO_START_OPS.any { isOpAllowed(context, it) == false } &&
                 Intent(ACTION_TCL_PERMISSIONS).resolveActivity(context.packageManager) != null
         }
     }

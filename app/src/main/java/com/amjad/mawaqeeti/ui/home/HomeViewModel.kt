@@ -1,42 +1,45 @@
 package com.amjad.mawaqeeti.ui.home
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.data.local.SavedLocation
 import com.amjad.mawaqeeti.data.model.PrayerTime
-import com.amjad.mawaqeeti.data.model.Timings
-import com.amjad.mawaqeeti.notification.AlarmPlanner
+import com.amjad.mawaqeeti.data.model.StoredTimes
 import com.amjad.mawaqeeti.notification.PrayerAlarmManager
 import com.amjad.mawaqeeti.notification.PrayerRefreshWorker
 import com.amjad.mawaqeeti.util.Iqama
 import com.amjad.mawaqeeti.util.IqamaCountdown
 import com.amjad.mawaqeeti.util.NetworkStatus
+import com.amjad.mawaqeeti.util.NextPrayer
 import com.amjad.mawaqeeti.util.PrayerCalculator
 import com.amjad.mawaqeeti.util.Ramadan
 import com.amjad.mawaqeeti.util.RamadanMode
 import com.amjad.mawaqeeti.util.RamadanTimes
 import com.amjad.mawaqeeti.util.TimesNotice
 import com.amjad.mawaqeeti.util.TimesStatus
-import com.amjad.mawaqeeti.util.PrayerMapper
-import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.LocalTime
+import java.time.LocalDateTime
 import javax.inject.Inject
-import android.content.Context
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import com.amjad.mawaqeeti.widget.PrayerWidget
-import dagger.hilt.android.qualifiers.ApplicationContext
 
+/** Alarms are not rescheduled for every change here. See [PrayerAlarmManager] for when they are. */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val dataStore: DataStoreManager,
     private val alarms: PrayerAlarmManager,
-    private val gson: Gson,
     private val network: NetworkStatus,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
@@ -44,121 +47,44 @@ class HomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    private val _eventFlow = MutableSharedFlow<HomeEvent>()
-    val eventFlow = _eventFlow.asSharedFlow()
+    /** See [DataStoreManager.displayBackground]. Null until it is read, so that no wrong one is drawn. */
+    val displayBackground: StateFlow<String?> =
+        dataStore.displayBackground.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun nextDisplayBackground() {
+        viewModelScope.launch { dataStore.nextDisplayBackground() }
+    }
+
+    /** Null until everything is read once. */
+    private var facts: HomeFacts? = null
 
     init {
-        observeData()
-        observeStatus()
+        observeFacts()
         refreshOnChange()
         startTimer()
     }
 
-    sealed class HomeEvent {
-        data class ShowSnackbar(val message: String) : HomeEvent()
-    }
-
-    private fun observeData() {
-        // Streak fields removed — feature deleted.
-        // Alarms are NOT rescheduled here. See PrayerAlarmManager for when they are.
-        combine(
-            dataStore.prayerTimesJson,
-            dataStore.prayerStates,
-            dataStore.nextDayFajrTime,
-            dataStore.lavaPerformanceMode,
-            dataStore.fajrOffset,
-            dataStore.dhuhrOffset,
-            dataStore.asrOffset,
-            dataStore.maghribOffset,
-            dataStore.ishaOffset,
-            dataStore.lastUpdateDate
-        ) { args ->
-            val json     = args[0] as String?
-            val states   = @Suppress("UNCHECKED_CAST") (args[1] as Map<String, Boolean>)
-            val nextFajr = args[2] as String?
-            val lavaMode = args[3] as String
-
-            val offsets = PrayerMapper.buildOffsets(
-                fajr    = args[4] as Int,
-                dhuhr   = args[5] as Int,
-                asr     = args[6] as Int,
-                maghrib = args[7] as Int,
-                isha    = args[8] as Int
-            )
-
-            if (json != null) {
-                val timings    = AlarmPlanner.timingsForToday(
-                    stored = gson.fromJson(json, Timings::class.java),
-                    nextDayFajr = nextFajr,
-                    storedForToday = args[9] == LocalDate.now().toString()
-                )
-                // PrayerMapper is the single source of truth for prayer list construction
-                val prayerList = PrayerMapper.build(timings, offsets, states)
-
-                val tomorrowFajr = nextFajr?.let {
-                    PrayerCalculator.applyOffsets(it, offsets["Fajr"] ?: 0)
-                }
-                val (next, isNextDay) = PrayerCalculator.findNextPrayer(prayerList, tomorrowFajr)
-                val progress          = PrayerCalculator.getProgress(states)
-
-                _uiState.update {
-                    it.copy(
-                        prayers      = prayerList,
-                        nextPrayer   = next,
-                        isNextDay    = isNextDay,
-                        tomorrowFajr = tomorrowFajr,
-                        timeLeft     = PrayerCalculator.calculateTimeRemaining(next.time, isNextDay),
-                        progressCount = progress,
-                        lavaMode     = lavaMode
-                    )
-                }
+    private fun observeFacts() {
+        viewModelScope.launch {
+            combine(
+                dataStore.storedTimes,
+                combine(dataStore.location, dataStore.languageCode, dataStore.lavaPerformanceMode, ::Triple),
+                network.online,
+                dataStore.ramadanMode,
+                dataStore.iqamaMinutes
+            ) { times, (location, language, lavaMode), online, ramadanMode, iqamaMinutes ->
+                HomeFacts(times, location, language, lavaMode, online, ramadanMode, iqamaMinutes)
+            }.collect {
+                val cameOnline = it.online && facts?.online == false
+                facts = it
+                updateState()
+                if (cameOnline) PrayerRefreshWorker.enqueueNow(context)
             }
-        }.launchIn(viewModelScope)
+        }
     }
 
-    /** Everything the city name, notices, iqama and Ramadan lines are worked out from. */
-    private class Facts(
-        val timings: Timings?,
-        val offsets: Map<String, Int>,
-        val storedDate: String?,
-        val timesCity: String?,
-        val lastFetchAt: Long?,
-        val location: SavedLocation,
-        val language: String,
-        val online: Boolean,
-        val ramadanMode: RamadanMode,
-        val iqamaMinutes: Map<String, Int>
-    )
-
-    private var facts: Facts? = null
-
-    private fun observeStatus() {
-        val stored = combine(
-            dataStore.prayerTimesJson, dataStore.prayerOffsets, dataStore.lastUpdateDate,
-            dataStore.timesCity, dataStore.lastFetchAt
-        ) { json, offsets, date, city, fetchedAt ->
-            Facts(
-                json?.let { gson.fromJson(it, Timings::class.java) }, offsets, date, city, fetchedAt,
-                SavedLocation("", null, "", null, null, null), "en", true, RamadanMode.AUTO, emptyMap()
-            )
-        }
-        combine(
-            stored,
-            combine(dataStore.location, dataStore.languageCode, ::Pair),
-            network.online,
-            dataStore.ramadanMode,
-            dataStore.iqamaMinutes
-        ) { times, (location, language), online, ramadanMode, iqama ->
-            Facts(
-                times.timings, times.offsets, times.storedDate, times.timesCity, times.lastFetchAt,
-                location, language, online, ramadanMode, iqama
-            )
-        }.onEach {
-            val cameOnline = it.online && facts?.online == false
-            facts = it
-            updateStatus()
-            if (cameOnline) PrayerRefreshWorker.enqueueNow(context)
-        }.launchIn(viewModelScope)
+    private fun updateState() {
+        _uiState.value = facts?.stateAt(LocalDateTime.now()) ?: return
     }
 
     /**
@@ -173,49 +99,12 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Runs every second too, because the day and the iqama change without any new data. */
-    private fun updateStatus() {
-        val known = facts ?: return
-        val today = LocalDate.now()
-        _uiState.update { state ->
-            state.copy(
-                cityName = known.location.cityName(known.language),
-                timesCity = known.timesCity,
-                lastFetchAt = known.lastFetchAt,
-                notice = TimesStatus.notice(
-                    hasTimes = known.timings != null,
-                    storedDate = known.storedDate,
-                    today = today,
-                    timesCity = known.timesCity,
-                    selectedCity = known.location.city,
-                    online = known.online
-                ),
-                sunrise = known.timings?.Sunrise,
-                ramadan = known.timings
-                    ?.takeIf { Ramadan.isActive(known.ramadanMode, today) }
-                    ?.let { Ramadan.times(it, known.offsets) },
-                iqama = Iqama.countdown(state.prayers, known.iqamaMinutes, LocalTime.now())
-            )
-        }
-    }
-
+    /** Every second, because the next prayer, the iqama and the day change without any new data. */
     private fun startTimer() {
         viewModelScope.launch {
             var day = LocalDate.now()
             while (true) {
-                // Look the next prayer up every second, so the countdown moves on to the
-                // following prayer by itself once a prayer time is reached
-                _uiState.update { state ->
-                    if (state.prayers.isEmpty()) return@update state
-                    val (next, isNextDay) =
-                        PrayerCalculator.findNextPrayer(state.prayers, state.tomorrowFajr)
-                    state.copy(
-                        nextPrayer = next,
-                        isNextDay = isNextDay,
-                        timeLeft = PrayerCalculator.calculateTimeRemaining(next.time, isNextDay)
-                    )
-                }
-                updateStatus()
+                updateState()
                 // The app can stay open for days on a TV
                 val today = LocalDate.now()
                 if (today != day) {
@@ -226,52 +115,47 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
+}
 
-    fun togglePrayer(prayerKey: String, isPrayed: Boolean) {
-        viewModelScope.launch {
-            // prayerKey is already the stable English key (Fajr, Dhuhr, etc.)
-            dataStore.setPrayerPrayed(prayerKey, isPrayed)
-
-            // Marking a prayer skips the rest of today's alarms for it; un-marking restores them
-            alarms.rescheduleFromCache()
-
-            // Update the widget immediately to reflect the new prayed state
-            val manager  = GlanceAppWidgetManager(context)
-            val glanceIds = manager.getGlanceIds(PrayerWidget::class.java)
-            glanceIds.forEach { id -> PrayerWidget().update(context, id) }
-
-            if (isPrayed) {
-                val langCode = dataStore.languageCode.first()
-                val localizedContext = com.amjad.mawaqeeti.util.LocaleUtils.applyLanguage(context, langCode)
-                val localizedPrayerName = com.amjad.mawaqeeti.util.LocaleUtils.getPrayerDisplayName(localizedContext, prayerKey)
-                val message = localizedContext.getString(com.amjad.mawaqeeti.R.string.prayer_accepted, localizedPrayerName)
-                _eventFlow.emit(HomeEvent.ShowSnackbar(message))
-            }
-
-            // Show completion overlay when all 5 prayers are marked
-            val allPrayed = uiState.value.prayers
-                .map { if (it.key == prayerKey) isPrayed else it.isPrayed }
-                .all { it }
-            _uiState.update { it.copy(showCompletionOverlay = allPrayed) }
-        }
-    }
-
-    fun dismissCompletionOverlay() {
-        _uiState.update { it.copy(showCompletionOverlay = false) }
+/** Everything the home screen is worked out from. */
+data class HomeFacts(
+    val times: StoredTimes,
+    val location: SavedLocation,
+    val language: String,
+    val lavaMode: String,
+    val online: Boolean,
+    val ramadanMode: RamadanMode,
+    val iqamaMinutes: Map<String, Int>
+) {
+    fun stateAt(now: LocalDateTime): HomeUiState {
+        val today = now.toLocalDate()
+        val prayers = times.on(today)?.prayers.orEmpty()
+        val next = PrayerCalculator.nextPrayer(times, now)
+        return HomeUiState(
+            prayers = PrayerCalculator.withNext(prayers, next),
+            nextPrayer = next,
+            timeLeft = next?.let { PrayerCalculator.countdown(now, it.at) }.orEmpty(),
+            lavaMode = lavaMode,
+            cityName = location.cityName(language),
+            notice = TimesStatus.notice(times, today, location.city, online),
+            timesCity = times.city,
+            lastFetchAt = times.fetchedAt,
+            sunrise = times.timings?.Sunrise,
+            ramadan = times.timings
+                ?.takeIf { Ramadan.isActive(ramadanMode, today) }
+                ?.let { Ramadan.times(it, times.offsets) },
+            iqama = Iqama.countdown(prayers, iqamaMinutes, now.toLocalTime())
+        )
     }
 }
 
 data class HomeUiState(
     val prayers: List<PrayerTime> = emptyList(),
-    val nextPrayer: PrayerTime? = null,
-    val isNextDay: Boolean = false,
-    val tomorrowFajr: String? = null,
-    val timeLeft: String = "00:00:00",
-    val progressCount: Int = 0,
-    // streak and bestStreak removed — feature deleted
+    val nextPrayer: NextPrayer? = null,
+    /** Empty when there is no [nextPrayer]. */
+    val timeLeft: String = "",
     // The light one until the stored choice is read, so weak devices never load the heavy one
     val lavaMode: String = "BATTERY_SAVER",
-    val showCompletionOverlay: Boolean = false,
     val cityName: String = "",
     val notice: TimesNotice? = null,
     val timesCity: String? = null,

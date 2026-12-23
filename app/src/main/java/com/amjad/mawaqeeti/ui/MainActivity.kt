@@ -6,37 +6,44 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.local.DataStoreManager
+import com.amjad.mawaqeeti.ui.theme.Accent
+import com.amjad.mawaqeeti.ui.theme.Night
+import com.amjad.mawaqeeti.ui.theme.Panel
 import com.amjad.mawaqeeti.util.AppPermission
 import com.amjad.mawaqeeti.util.AppPermissions
 import com.amjad.mawaqeeti.util.LocaleUtils
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.compose.*
 import com.amjad.mawaqeeti.ui.city.CityPickerScreen
-import com.amjad.mawaqeeti.ui.components.Night
+import com.amjad.mawaqeeti.ui.components.KeepScreenOn
 import com.amjad.mawaqeeti.ui.components.TextAction
 import com.amjad.mawaqeeti.ui.components.initialFocus
-import com.amjad.mawaqeeti.ui.home.HomeScreen
 import com.amjad.mawaqeeti.ui.home.TvHomeScreen
+import com.amjad.mawaqeeti.ui.policy.PolicyContent
+import com.amjad.mawaqeeti.ui.policy.PolicyReadScreen
 import com.amjad.mawaqeeti.ui.settings.SettingsScreen
 import com.amjad.mawaqeeti.ui.splash.SplashScreen
 import com.amjad.mawaqeeti.ui.theme.ThemeMawaqeeti
@@ -67,10 +74,14 @@ class MainActivity : ComponentActivity() {
     private fun shouldExplainNotifications() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
 
-    private var isTV = false
-
     /** The welcome screen asks for permissions itself, so nothing else may ask meanwhile. */
     private var welcomeDone = true
+
+    /** Only matters after the welcome screen, which asks for consent itself. */
+    private var policyAccepted by mutableStateOf(true)
+
+    /** Goes up with every key press, for [OpenDisplayWhenIdle]. */
+    private var interactions by mutableIntStateOf(0)
 
     /** The permission whose explanation is on screen. */
     private var asking by mutableStateOf<AppPermission?>(null)
@@ -79,33 +90,21 @@ class MainActivity : ComponentActivity() {
     private val asked = mutableSetOf<AppPermission>()
 
     override fun attachBaseContext(newBase: Context) {
-        // NOTE: runBlocking is intentional here and is NOT a bug.
-        // `attachBaseContext` runs exactly once before the Activity creates any UI,
-        // and at this point there is no LifecycleScope or coroutine context available.
-        // The DataStore read is an in-memory cache lookup (< 1ms in practice) so
-        // this does not cause a perceptible freeze.
-        // This is the standard Android approach for applying locale configuration.
-        val langCode = runBlocking {
-            DataStoreManager(newBase).languageCode.first()
-        }
-        super.attachBaseContext(LocaleUtils.applyLanguage(newBase, langCode))
+        super.attachBaseContext(LocaleUtils.applyChosenLanguage(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         // recreate() after a language change keeps the old window, with the old direction
         window.decorView.layoutDirection = resources.configuration.layoutDirection
         
         val dataStore = DataStoreManager(this)
         runBlocking {
-            isTV = dataStore.tvMode.first()
+            policyAccepted = dataStore.policyAccepted.first()
             // Choosing the city also counts as done, but must not end a welcome that is under way
             welcomeDone = dataStore.welcomeDone.first() && savedInstanceState?.getBoolean(STATE_IN_WELCOME) != true
         }
         savedInstanceState?.getStringArrayList(STATE_ASKED)?.mapTo(asked) { AppPermission.valueOf(it) }
-
-        val startDestination = intent.getStringExtra("START_DESTINATION") ?: "splash"
 
         setContent {
             ThemeMawaqeeti {
@@ -113,15 +112,22 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    MawaqeetiNavigation(
-                        isTV = isTV,
-                        startDestination = startDestination,
+                    if (welcomeDone && !policyAccepted) {
+                        // Instead of the app, so that nothing leads around it. The adhan still plays
+                        Box(Modifier.fillMaxSize().background(Night)) {
+                            PolicyContent(onAccept = { acceptPolicy(dataStore) }, onDecline = ::finish)
+                        }
+                    } else MawaqeetiNavigation(
                         showWelcome = !welcomeDone,
                         onLanguageChanged = ::recreate,
+                        interactions = { interactions },
+                        displayAfterMinutes = remember { dataStore.displayAfterMinutes }.collectAsState(0).value,
+                        onDecline = ::finish,
                         onWelcomeDone = {
                             welcomeDone = true
+                            policyAccepted = true // it is one of its steps
                             // It has just offered these, so ask again on the next launch only
-                            asked += AppPermissions.missing(this@MainActivity, isTV)
+                            asked += AppPermissions.missing(this@MainActivity)
                         }
                     )
 
@@ -149,6 +155,19 @@ class MainActivity : ComponentActivity() {
         askForNextPermission()
     }
 
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        interactions++
+    }
+
+    private fun acceptPolicy(dataStore: DataStoreManager) {
+        lifecycleScope.launch {
+            dataStore.acceptPolicy()
+            policyAccepted = true
+            askForNextPermission()
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_IN_WELCOME, !welcomeDone)
@@ -158,8 +177,8 @@ class MainActivity : ComponentActivity() {
 
     /** One at a time, so that no request hides another. */
     private fun askForNextPermission() {
-        if (asking != null || !welcomeDone) return
-        val next = AppPermissions.missing(this, isTV).firstOrNull { it !in asked } ?: return
+        if (asking != null || !welcomeDone || !policyAccepted) return
+        val next = AppPermissions.missing(this).firstOrNull { it !in asked } ?: return
         asked += next
         if (next == AppPermission.NOTIFICATIONS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             couldExplainBefore = shouldExplainNotifications()
@@ -177,7 +196,7 @@ class MainActivity : ComponentActivity() {
             title = {
                 Text(
                     stringResource(title),
-                    color = Color(0xFF64FFDA),
+                    color = Accent,
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -194,7 +213,7 @@ class MainActivity : ComponentActivity() {
             dismissButton = {
                 TextAction(stringResource(R.string.permission_dialog_dismiss), onDismiss)
             },
-            containerColor = Color(0xFF0D1B2A),
+            containerColor = Panel,
             shape = RoundedCornerShape(24.dp)
         )
     }
@@ -207,57 +226,84 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MawaqeetiNavigation(
-    isTV: Boolean,
-    startDestination: String = "splash",
     showWelcome: Boolean = false,
     onLanguageChanged: () -> Unit = {},
+    interactions: () -> Int = { 0 },
+    displayAfterMinutes: Int = 0,
+    onDecline: () -> Unit = {},
     onWelcomeDone: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     // By name, so that a second quick press does not close the screen below as well
     fun leave(route: String): () -> Unit = { navController.popBackStack(route, inclusive = true) }
-    val openSettings: () -> Unit = { navController.navigate("settings") }
-    val openCity: () -> Unit = { navController.navigate("city") }
-    val openDashboard: () -> Unit = { navController.navigate("dashboard") }
+    fun open(route: String, closing: String? = null) = navController.navigate(route) {
+        launchSingleTop = true // otherwise quick presses open the same screen several times
+        if (closing != null) popUpTo(closing) { inclusive = true }
+    }
+    val openSettings: () -> Unit = { open("settings") }
+    val openCity: () -> Unit = { open("city") }
+    val openDashboard: () -> Unit = { open("dashboard") }
 
-    NavHost(navController = navController, startDestination = startDestination) {
+    OpenDisplayWhenIdle(navController, displayAfterMinutes, interactions, openDashboard)
+
+    NavHost(navController = navController, startDestination = "splash") {
         composable("splash") {
             SplashScreen(onInitializationComplete = {
-                navController.navigate(if (showWelcome) "welcome" else "home") {
-                    popUpTo("splash") { inclusive = true }
-                }
+                open(if (showWelcome) "welcome" else "home", closing = "splash")
             })
         }
         composable("welcome") {
             WelcomeScreen(
-                isTv = isTV,
                 onLanguageChanged = onLanguageChanged,
+                onDecline = onDecline,
                 onDone = {
                     onWelcomeDone()
-                    navController.navigate("home") { popUpTo("welcome") { inclusive = true } }
+                    open("home", closing = "welcome")
                 }
             )
         }
         composable("home") {
-            if (isTV) {
-                TvHomeScreen(openSettings, openCity, openDashboard)
-            } else {
-                HomeScreen(openSettings, openCity, openDashboard)
-            }
+            TvHomeScreen(openSettings, openCity, openDashboard)
         }
         composable("settings") {
             SettingsScreen(
                 onBack = leave("settings"),
                 onCityClick = openCity,
-                onTestClick = { navController.navigate("test_screen") }
+                onTestClick = { open("test_screen") },
+                onPolicyClick = { open("policy") },
+                onDashboardClick = openDashboard
             )
         }
         composable("city") {
             Box(Modifier.fillMaxSize().background(Night)) {
-                CityPickerScreen(isTv = isTV, onBack = leave("city"), onSaved = leave("city"))
+                CityPickerScreen(onBack = leave("city"), onSaved = leave("city"))
             }
         }
+        composable("policy") { PolicyReadScreen(onBack = leave("policy")) }
         composable("test_screen") { TestScreen(onBack = leave("test_screen")) }
-        composable("dashboard") { DashboardScreen(isTv = isTV, onBack = leave("dashboard")) }
+        composable("dashboard") { DashboardScreen(onBack = leave("dashboard")) }
     }
 }
+
+/** Opens the display mode once the remote has not been used for [minutes] while the app is on screen. */
+@Composable
+private fun OpenDisplayWhenIdle(
+    navController: NavController, minutes: Int, interactions: () -> Int, openDisplay: () -> Unit
+) {
+    val route = navController.currentBackStackEntryAsState().value?.destination?.route
+    if (minutes <= 0 || route !in IDLE_ROUTES) return
+
+    // Otherwise the TV's own screensaver often comes first, and this would never open
+    KeepScreenOn()
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner, minutes, route, interactions()) {
+        // Starts over when the app comes back, for example after the adhan screen
+        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(minutes * 60_000L)
+            openDisplay()
+        }
+    }
+}
+
+/** Not the welcome or the test lab, where someone may be waiting for something. */
+private val IDLE_ROUTES = setOf("home", "settings", "city", "policy")

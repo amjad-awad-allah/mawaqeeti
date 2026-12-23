@@ -6,12 +6,15 @@ import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import com.amjad.mawaqeeti.data.city.City
 import com.amjad.mawaqeeti.data.model.AdhanSound
+import com.amjad.mawaqeeti.data.model.PRAYER_KEYS
+import com.amjad.mawaqeeti.data.model.StoredTimes
+import com.amjad.mawaqeeti.data.model.Timings
 import com.amjad.mawaqeeti.util.CalculationMethods
 import com.amjad.mawaqeeti.util.Countries
-import com.amjad.mawaqeeti.util.DeviceUtils
 import com.amjad.mawaqeeti.util.Iqama
 import com.amjad.mawaqeeti.util.RamadanMode
 import com.amjad.mawaqeeti.util.LocaleUtils
+import com.google.gson.Gson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -41,6 +44,9 @@ internal suspend fun DataStore<Preferences>.change(block: (MutablePreferences) -
     edit { block(it) }
     changes.update { it + 1 }
 }
+
+/** Raise it when the policy text changes in a way that matters. Everyone is then asked again. */
+const val PRIVACY_POLICY_VERSION = 1
 
 /** The chosen place. Older versions stored only names, so the rest can be missing. */
 data class SavedLocation(
@@ -75,22 +81,7 @@ class DataStoreManager @Inject constructor(
         val TIMES_CITY = stringPreferencesKey("prayerTimesCity")
         val LAST_FETCH_AT = longPreferencesKey("lastPrayerDataFetchAt")
         
-        val FAJR_PRAYED = booleanPreferencesKey("fajrPrayed")
-        val DHUHR_PRAYED = booleanPreferencesKey("dhuhrPrayed")
-        val ASR_PRAYED = booleanPreferencesKey("asrPrayed")
-        val MAGHRIB_PRAYED = booleanPreferencesKey("maghribPrayed")
-        val ISHA_PRAYED = booleanPreferencesKey("ishaPrayed")
-        
-        // Streak keys intentionally removed — feature deleted
-        
         val LAVA_PERFORMANCE_MODE = stringPreferencesKey("lavaPerformanceMode")
-        
-        // Manual Offsets (Minutes)
-        val FAJR_OFFSET = intPreferencesKey("fajrOffset")
-        val DHUHR_OFFSET = intPreferencesKey("dhuhrOffset")
-        val ASR_OFFSET = intPreferencesKey("asrOffset")
-        val MAGHRIB_OFFSET = intPreferencesKey("maghribOffset")
-        val ISHA_OFFSET = intPreferencesKey("ishaOffset")
         
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val ADHAN_ENABLED = booleanPreferencesKey("adhan_enabled")
@@ -99,16 +90,36 @@ class DataStoreManager @Inject constructor(
         val FRIDAY_REMINDER = booleanPreferencesKey("friday_reminder")
         val WELCOME_DONE = booleanPreferencesKey("welcome_done")
         val CUSTOM_ADHAN_NAME = stringPreferencesKey("custom_adhan_name")
+        /** Minutes the user moved a prayer by, for example "fajrOffset". */
+        private fun offsetKey(prayer: String) = intPreferencesKey("${prayer.lowercase()}Offset")
         private fun iqamaKey(prayer: String) = intPreferencesKey("iqama_$prayer")
         private fun soundKey(prayer: String) = stringPreferencesKey("adhan_sound_$prayer")
 
         val LANGUAGE_CODE = stringPreferencesKey("language_code")
-        val TV_MODE = booleanPreferencesKey("tv_mode")
+        val POLICY_ACCEPTED = intPreferencesKey("privacy_policy_accepted")
+        val DISPLAY_AFTER = intPreferencesKey("display_after_minutes")
+        val DISPLAY_BACKGROUND = stringPreferencesKey("display_background")
+
+        /** In the order that the button goes through them. The first is the default. */
+        private val DISPLAY_BACKGROUNDS = listOf("LAVALAMP", "DARK", "DYNAMIC")
+        private const val MAX_OFFSET_MINUTES = 60
+
+        private val gson = Gson()
+
+        private fun offsetsOf(prefs: Preferences): Map<String, Int> =
+            PRAYER_KEYS.associateWith { prefs[offsetKey(it)] ?: 0 }
+
+        internal fun storedTimesOf(prefs: Preferences) = StoredTimes(
+            timings = prefs[PRAYER_TIMES_JSON]?.let { gson.fromJson(it, Timings::class.java) },
+            nextDayFajr = prefs[NEXT_DAY_FAJR_TIME],
+            date = prefs[LAST_UPDATE_DATE],
+            city = prefs[TIMES_CITY],
+            fetchedAt = prefs[LAST_FETCH_AT],
+            offsets = offsetsOf(prefs)
+        )
     }
 
     // Getters
-    val selectedCity: Flow<String> = context.dataStore.freshData.map { it[SELECTED_CITY] ?: "Essen" }
-    val selectedCountry: Flow<String> = context.dataStore.freshData.map { it[SELECTED_COUNTRY] ?: "Germany" }
     val location: Flow<SavedLocation> = context.dataStore.freshData.map { prefs ->
         val country = prefs[SELECTED_COUNTRY] ?: "Germany"
         SavedLocation(
@@ -134,16 +145,24 @@ class DataStoreManager @Inject constructor(
     val welcomeDone: Flow<Boolean> =
         context.dataStore.freshData.map { it[WELCOME_DONE] ?: (it[SELECTED_CITY] != null) }
 
-    val prayerTimesJson: Flow<String?> = context.dataStore.freshData.map { it[PRAYER_TIMES_JSON] }
-    val nextDayFajrTime: Flow<String?> = context.dataStore.freshData.map { it[NEXT_DAY_FAJR_TIME] }
+    /** Whether the user agreed to the current text of the privacy policy. */
+    val policyAccepted: Flow<Boolean> =
+        context.dataStore.freshData.map { (it[POLICY_ACCEPTED] ?: 0) >= PRIVACY_POLICY_VERSION }
+
+    /** Minutes without a key press until the display mode opens by itself. 0 means never. */
+    val displayAfterMinutes: Flow<Int> = context.dataStore.freshData.map { it[DISPLAY_AFTER] ?: 0 }
+
+    /** Behind the display mode: "LAVALAMP", "DARK" or "DYNAMIC". */
+    val displayBackground: Flow<String> = context.dataStore.freshData.map { prefs ->
+        prefs[DISPLAY_BACKGROUND]?.takeIf { it in DISPLAY_BACKGROUNDS } ?: DISPLAY_BACKGROUNDS.first()
+    }
+
+    /** The last fetched times, all read at once so that they always belong together. */
+    val storedTimes: Flow<StoredTimes> = context.dataStore.freshData.map(::storedTimesOf)
+
     val lastUpdateDate: Flow<String?> = context.dataStore.freshData.map { it[LAST_UPDATE_DATE] }
     /** The city, country and method the stored times were fetched for. */
     val timesSource: Flow<String?> = context.dataStore.freshData.map { it[TIMES_SOURCE] }
-
-    /** The city the stored times are for. */
-    val timesCity: Flow<String?> = context.dataStore.freshData.map { it[TIMES_CITY] }
-    /** When the times were last fetched, in epoch milliseconds. */
-    val lastFetchAt: Flow<Long?> = context.dataStore.freshData.map { it[LAST_FETCH_AT] }
 
     /** Minutes from the adhan to the iqama, by English prayer key. */
     val iqamaMinutes: Flow<Map<String, Int>> = context.dataStore.freshData.map { prefs ->
@@ -163,40 +182,12 @@ class DataStoreManager @Inject constructor(
         prefs[LANGUAGE_CODE] ?: LocaleUtils.deviceLanguage()
     }
 
-    /** Whether to behave as a TV: detected, unless the user chose it in the settings. */
-    val tvMode: Flow<Boolean> = context.dataStore.freshData.map { it[TV_MODE] ?: DeviceUtils.isTv(context) }
-
-    val prayerStates: Flow<Map<String, Boolean>> = context.dataStore.freshData.map { prefs ->
-        mapOf(
-            "Fajr" to (prefs[FAJR_PRAYED] ?: false),
-            "Dhuhr" to (prefs[DHUHR_PRAYED] ?: false),
-            "Asr" to (prefs[ASR_PRAYED] ?: false),
-            "Maghrib" to (prefs[MAGHRIB_PRAYED] ?: false),
-            "Isha" to (prefs[ISHA_PRAYED] ?: false)
-        )
-    }
-
-    // Streak flows intentionally removed — feature deleted
     val lavaPerformanceMode: Flow<String> = context.dataStore.freshData.map {
         it[LAVA_PERFORMANCE_MODE] ?: "BALANCED"
     }
 
-    val fajrOffset: Flow<Int> = context.dataStore.freshData.map { it[FAJR_OFFSET] ?: 0 }
-    val dhuhrOffset: Flow<Int> = context.dataStore.freshData.map { it[DHUHR_OFFSET] ?: 0 }
-    val asrOffset: Flow<Int> = context.dataStore.freshData.map { it[ASR_OFFSET] ?: 0 }
-    val maghribOffset: Flow<Int> = context.dataStore.freshData.map { it[MAGHRIB_OFFSET] ?: 0 }
-    val ishaOffset: Flow<Int> = context.dataStore.freshData.map { it[ISHA_OFFSET] ?: 0 }
-
-    /** All offsets by English prayer key. */
-    val prayerOffsets: Flow<Map<String, Int>> = context.dataStore.freshData.map { prefs ->
-        mapOf(
-            "Fajr" to (prefs[FAJR_OFFSET] ?: 0),
-            "Dhuhr" to (prefs[DHUHR_OFFSET] ?: 0),
-            "Asr" to (prefs[ASR_OFFSET] ?: 0),
-            "Maghrib" to (prefs[MAGHRIB_OFFSET] ?: 0),
-            "Isha" to (prefs[ISHA_OFFSET] ?: 0)
-        )
-    }
+    /** Minutes the user moved each prayer by, by English prayer key. */
+    val prayerOffsets: Flow<Map<String, Int>> = context.dataStore.freshData.map(::offsetsOf)
 
     // Setters
     suspend fun setCity(city: City) {
@@ -214,8 +205,38 @@ class DataStoreManager @Inject constructor(
         context.dataStore.change { it[CALCULATION_METHOD] = method }
     }
 
-    suspend fun setIqamaMinutes(prayer: String, minutes: Int) {
-        context.dataStore.change { it[iqamaKey(prayer)] = minutes.coerceIn(0, Iqama.MAX_MINUTES) }
+    // The next four count on from the stored value within the write itself. Reading it before
+    // would lose a step when the button is pressed quickly.
+    suspend fun changeIqamaMinutes(prayer: String, by: Int) {
+        context.dataStore.change {
+            val before = it[iqamaKey(prayer)] ?: Iqama.DEFAULT_MINUTES[prayer] ?: 0
+            it[iqamaKey(prayer)] = (before + by).coerceIn(0, Iqama.MAX_MINUTES)
+        }
+    }
+
+    suspend fun changeOffset(prayer: String, by: Int) {
+        context.dataStore.change {
+            it[offsetKey(prayer)] =
+                ((it[offsetKey(prayer)] ?: 0) + by).coerceIn(-MAX_OFFSET_MINUTES, MAX_OFFSET_MINUTES)
+        }
+    }
+
+    suspend fun nextDisplayBackground() {
+        context.dataStore.change {
+            val current = DISPLAY_BACKGROUNDS.indexOf(it[DISPLAY_BACKGROUND]).coerceAtLeast(0)
+            it[DISPLAY_BACKGROUND] = DISPLAY_BACKGROUNDS[(current + 1) % DISPLAY_BACKGROUNDS.size]
+        }
+    }
+
+    /** The user's own recording is only offered once there is one. */
+    suspend fun nextAdhanSound(prayer: String) {
+        context.dataStore.change { prefs ->
+            val options = AdhanSound.entries.filter {
+                it != AdhanSound.CUSTOM || prefs[CUSTOM_ADHAN_NAME] != null
+            }
+            val current = options.indexOf(AdhanSound.of(prefs[soundKey(prayer)]))
+            prefs[soundKey(prayer)] = options[(current + 1) % options.size].name
+        }
     }
 
     suspend fun setAdhanSound(prayer: String, sound: AdhanSound) {
@@ -238,65 +259,32 @@ class DataStoreManager @Inject constructor(
         context.dataStore.change { it[FRIDAY_REMINDER] = enabled }
     }
 
+    suspend fun acceptPolicy() {
+        context.dataStore.change { it[POLICY_ACCEPTED] = PRIVACY_POLICY_VERSION }
+    }
+
+    suspend fun setDisplayAfterMinutes(minutes: Int) {
+        context.dataStore.change { it[DISPLAY_AFTER] = minutes }
+    }
+
     suspend fun setWelcomeDone() {
         context.dataStore.change { it[WELCOME_DONE] = true }
     }
 
-    suspend fun savePrayerTimes(json: String, nextFajr: String, date: String, source: String, city: String) {
+    suspend fun savePrayerTimes(timings: Timings, nextFajr: String, date: String, source: String, city: String) {
         context.dataStore.change { prefs ->
-            val lastDate = prefs[LAST_UPDATE_DATE]
-            
-            prefs[PRAYER_TIMES_JSON] = json
+            prefs[PRAYER_TIMES_JSON] = gson.toJson(timings)
             prefs[NEXT_DAY_FAJR_TIME] = nextFajr
             prefs[LAST_UPDATE_DATE] = date
             prefs[TIMES_SOURCE] = source
             prefs[TIMES_CITY] = city
             prefs[LAST_FETCH_AT] = System.currentTimeMillis()
-            
-            // Only reset prayer states if the date is actually different from the last update
-            if (lastDate != date) {
-                resetPrayerStates(prefs)
-            }
         }
     }
-
-    private fun resetPrayerStates(prefs: MutablePreferences) {
-        prefs[FAJR_PRAYED] = false
-        prefs[DHUHR_PRAYED] = false
-        prefs[ASR_PRAYED] = false
-        prefs[MAGHRIB_PRAYED] = false
-        prefs[ISHA_PRAYED] = false
-    }
-
-    suspend fun setPrayerPrayed(prayerName: String, prayed: Boolean) {
-        context.dataStore.change { prefs ->
-            when (prayerName) {
-                "Fajr" -> prefs[FAJR_PRAYED] = prayed
-                "Dhuhr" -> prefs[DHUHR_PRAYED] = prayed
-                "Asr" -> prefs[ASR_PRAYED] = prayed
-                "Maghrib" -> prefs[MAGHRIB_PRAYED] = prayed
-                "Isha" -> prefs[ISHA_PRAYED] = prayed
-            }
-        }
-    }
-
-    // updateStreak() intentionally removed — streak feature deleted
 
     suspend fun setLavaMode(mode: String) {
         context.dataStore.change { prefs ->
             prefs[LAVA_PERFORMANCE_MODE] = mode
-        }
-    }
-
-    suspend fun setOffset(prayerName: String, offset: Int) {
-        context.dataStore.change { prefs ->
-            when (prayerName) {
-                "Fajr" -> prefs[FAJR_OFFSET] = offset
-                "Dhuhr" -> prefs[DHUHR_OFFSET] = offset
-                "Asr" -> prefs[ASR_OFFSET] = offset
-                "Maghrib" -> prefs[MAGHRIB_OFFSET] = offset
-                "Isha" -> prefs[ISHA_OFFSET] = offset
-            }
         }
     }
 
@@ -306,10 +294,6 @@ class DataStoreManager @Inject constructor(
 
     suspend fun setAdhanEnabled(enabled: Boolean) {
         context.dataStore.change { it[ADHAN_ENABLED] = enabled }
-    }
-
-    suspend fun setTvMode(enabled: Boolean) {
-        context.dataStore.change { it[TV_MODE] = enabled }
     }
 
     suspend fun setLanguageCode(code: String) {

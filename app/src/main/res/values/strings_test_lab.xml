@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lab_state">Ready for the next adhan?</string>
-    <string name="lab_state_adhan">Next adhan set in the system: %1$s</string>
-    <string name="lab_state_no_adhan">⚠️ No adhan is set in the system</string>
+    <string name="lab_state_adhan">Next alert set in the system: %1$s</string>
+    <string name="lab_state_no_adhan">⚠️ No alert is set in the system</string>
     <string name="lab_state_guard">The background service is running</string>
     <string name="lab_state_no_guard">⚠️ The background service is not running</string>
     <string name="lab_state_permissions">No permission is missing</string>

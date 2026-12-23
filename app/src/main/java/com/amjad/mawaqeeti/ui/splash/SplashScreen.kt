@@ -15,6 +15,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.amjad.mawaqeeti.ui.components.AppBackground
+import kotlinx.coroutines.delay
+import com.amjad.mawaqeeti.ui.theme.Accent
+import com.amjad.mawaqeeti.ui.theme.Night
 
 @Composable
 fun SplashScreen(
@@ -24,9 +27,8 @@ fun SplashScreen(
     val isReady by viewModel.isReady.collectAsState()
     val backgroundMode by viewModel.backgroundMode.collectAsState()
 
-    // WOW Animations
     val transitionState = remember { MutableTransitionState(false) }.apply { targetState = true }
-    val transition = updateTransition(transitionState, label = "SplashTransition")
+    val transition = rememberTransition(transitionState, label = "SplashTransition")
     
     val scale by transition.animateFloat(
         transitionSpec = { spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow) },
@@ -41,12 +43,12 @@ fun SplashScreen(
     LaunchedEffect(isReady) {
         if (isReady) {
             // Keep the eye-candy for a bit longer if initialization was too fast
-            kotlinx.coroutines.delay(1200)
+            delay(1200)
             onInitializationComplete()
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF03070C))) {
+    Box(modifier = Modifier.fillMaxSize().background(Night)) {
         AppBackground(backgroundMode, speed = 0.3f)
 
         Column(
@@ -71,14 +73,14 @@ fun SplashScreen(
                     fontWeight = FontWeight.Light,
                     letterSpacing = 2.sp
                 ),
-                color = Color(0xFF64FFDA).copy(alpha = 0.8f)
+                color = Accent.copy(alpha = 0.8f)
             )
             
             Spacer(modifier = Modifier.height(48.dp))
             
             CircularProgressIndicator(
                 modifier = Modifier.size(24.dp),
-                color = Color(0xFF64FFDA),
+                color = Accent,
                 strokeWidth = 2.dp
             )
         }

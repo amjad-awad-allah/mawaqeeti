@@ -43,13 +43,14 @@ data class GuardedAlarm(val prayerKey: String, val at: Long, val requestCode: In
  *
  * The same TV quietly turns the wake-up alarms of all apps into alarms that do not wake it. With
  * the screen off, such an alarm is held back until something else happens. The TV still wakes for
- * a moment on its own in the last 15 minutes before an alarm clock, and then hands over the
- * reminder, which is due by then. The reminder calls [guard], and from then on the adhan does not
- * depend on the alarm any more.
+ * a moment on its own in the last 15 minutes before an alarm clock, and then hands over what is
+ * due. The reminder and the adhan are both alarm clocks, so there are two chances: before the
+ * reminder the TV hands over the alarm of [AlarmPlanner.GUARD], and before the adhan the reminder.
+ * Each of them calls [guard], and from then on the adhan does not depend on the alarm any more.
  *
  * Such a TV can also stop every app soon after it woke, which [WAKE_LOCK_TAG] prevents. If it
- * still falls asleep, Android usually wakes it again in the last 2 minutes before the alarm
- * clock. So the alarm clock must stay set, and [watch] looks at the clock every second, because
+ * still falls asleep, Android usually wakes it again in the last 2 minutes before the adhan's
+ * alarm clock. So that must stay set, and [watch] looks at the clock every second, because
  * [delay] does not count the time the TV was asleep.
  *
  * On other TVs the alarm is on time, and [AlarmReceiver] calls [done].
@@ -179,7 +180,7 @@ class WakeGuardService : Service() {
             )
         }
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(
                 if (alarm == null) strings.getString(R.string.channel_guard)
                 else strings.getString(
@@ -200,8 +201,8 @@ class WakeGuardService : Service() {
     }
 
     companion object {
-        /** The TV wakes on its own at most 15 minutes before an alarm clock. */
-        const val WINDOW_MS = 20 * 60_000L
+        /** A minute more than [AlarmPlanner.GUARD], in case that alarm comes a moment early. */
+        const val WINDOW_MS = (AlarmPlanner.GUARD + 1) * 60_000L
 
         private const val NOTIFICATION_ID = 1002
         private const val CHANNEL = "adhan_guard"
@@ -224,10 +225,13 @@ class WakeGuardService : Service() {
         /** For the test lab. */
         val isRunning: Boolean get() = running
 
-        /** @param langCode for the notification, or null if the app does not have to stay alive. */
+        /** @param langCode for the notification, or null if the alerts are off, so that nothing needs a guard. */
         fun keepRunning(context: Context, langCode: String?) {
-            if (langCode == language && (running || langCode == null)) return
-            synchronized(guarded) { language = langCode }
+            if (langCode != null && langCode == language && running) return
+            synchronized(guarded) {
+                language = langCode
+                if (langCode == null) guarded.clear()
+            }
             if (langCode == null) changes.trySend(Unit) else wakeUp(context)
         }
 

@@ -9,8 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -18,13 +16,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.amjad.mawaqeeti.R
+import com.amjad.mawaqeeti.data.model.PRAYER_KEYS
 import com.amjad.mawaqeeti.notification.AlarmPlanner
 import com.amjad.mawaqeeti.notification.AlarmReceiver
 import com.amjad.mawaqeeti.notification.NotificationScheduler
@@ -32,6 +31,7 @@ import com.amjad.mawaqeeti.notification.PrayerAlert
 import com.amjad.mawaqeeti.notification.ReminderBanner
 import com.amjad.mawaqeeti.notification.WakeGuardService
 import com.amjad.mawaqeeti.ui.components.*
+import com.amjad.mawaqeeti.ui.theme.Accent
 import com.amjad.mawaqeeti.util.AppPermissions
 import com.amjad.mawaqeeti.util.LocaleUtils
 import kotlinx.coroutines.delay
@@ -39,14 +39,12 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val Prayers = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TestScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     // Many TVs cut off the edge of the picture
-    val edge = if (LocalConfiguration.current.screenWidthDp >= 600) 28.dp else 0.dp
+    val edge = 28.dp
 
     Scaffold(
         modifier = Modifier.background(Color(0xFF0A0E14)).padding(horizontal = edge, vertical = edge / 2),
@@ -75,7 +73,7 @@ fun TestScreen(onBack: () -> Unit) {
         ) {
             LabState()
 
-            Divider(color = Color.White.copy(alpha = 0.1f))
+            HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
             TestSection(
                 title = stringResource(R.string.lab_now),
@@ -90,7 +88,7 @@ fun TestScreen(onBack: () -> Unit) {
 
             Text(stringResource(R.string.lab_now_each), color = Color.Gray, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Prayers.forEach { key ->
+                PRAYER_KEYS.forEach { key ->
                     SmallTestButton(LocaleUtils.getPrayerDisplayName(context, key), Modifier.weight(1f)) {
                         triggerTestAlarm(context, key, 0)
                     }
@@ -107,7 +105,7 @@ fun TestScreen(onBack: () -> Unit) {
                 }
             }
 
-            Divider(color = Color.White.copy(alpha = 0.1f))
+            HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
             TestSection(
                 title = stringResource(R.string.lab_later),
@@ -147,11 +145,11 @@ fun TestScreen(onBack: () -> Unit) {
                 }
             )
 
-            Divider(color = Color.White.copy(alpha = 0.1f), modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(color = Color.White.copy(alpha = 0.1f), modifier = Modifier.padding(vertical = 8.dp))
 
             Text(
                 stringResource(R.string.lab_tip),
-                color = Color(0xFF64FFDA).copy(alpha = 0.7f),
+                color = Accent.copy(alpha = 0.7f),
                 fontSize = 12.sp,
                 lineHeight = 18.sp
             )
@@ -170,7 +168,7 @@ private fun LabState() {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.lab_state), color = Color(0xFF64FFDA), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.lab_state), color = Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         lines.forEach { Text(it, color = Color.White, fontSize = 14.sp) }
     }
 }
@@ -179,7 +177,7 @@ private fun stateLines(context: Context): List<String> {
     val next = (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock
         ?.takeIf { it.showIntent?.creatorPackage == context.packageName }
         ?.let { Instant.ofEpochMilli(it.triggerTime).atZone(ZoneId.systemDefault()) }
-    val missing = AppPermissions.missing(context, isTv = true).size
+    val missing = AppPermissions.missing(context).size
     return listOf(
         if (next == null) context.getString(R.string.lab_state_no_adhan)
         else context.getString(R.string.lab_state_adhan, next.format(DateTimeFormatter.ofPattern("HH:mm"))),
@@ -192,13 +190,13 @@ private fun stateLines(context: Context): List<String> {
 @Composable
 fun TestSection(title: String, description: String) {
     Column {
-        Text(title, color = Color(0xFF64FFDA), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Text(description, color = Color.Gray, fontSize = 13.sp)
     }
 }
 
 @Composable
-fun TestButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+fun TestButton(text: String, icon: ImageVector, onClick: () -> Unit) {
     ActionRow(text, onClick, leading = { Icon(icon, contentDescription = null) })
 }
 

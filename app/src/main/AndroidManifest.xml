@@ -4,14 +4,12 @@
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Android 13+ grants USE_EXACT_ALARM to alarm apps on install; 12 uses SCHEDULE_EXACT_ALARM -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <!-- For alarm apps, see WakeGuardService -->
+    <!-- For alarm apps, see AdhanService and WakeGuardService -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -29,7 +27,8 @@
          also hide the app from TVs without a microphone on Google Play. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
 
-    <!-- Lets AppPermissions check whether this device has the "Turn screen on" page and TCL's auto-start page -->
+    <!-- Lets AppPermissions check whether this device has the "Turn screen on" page and TCL's
+         auto-start page, and the settings whether it has a file picker -->
     <queries>
         <intent>
             <action android:name="android.settings.TURN_SCREEN_ON_SETTINGS" />
@@ -38,10 +37,14 @@
         <intent>
             <action android:name="com.tcl.guard.action.PermissionShield" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT" />
+            <data android:mimeType="*/*" />
+        </intent>
     </queries>
 
-    <!-- TV Features -->
-    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <!-- Google Play offers the app to TVs only. A box that does not say it is a TV can still install the APK -->
+    <uses-feature android:name="android.software.leanback" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <!-- The location permissions would otherwise hide the app from TVs without GPS -->
     <uses-feature android:name="android.hardware.location" android:required="false" />
@@ -49,9 +52,8 @@
 
     <application
         android:name="com.amjad.mawaqeeti.MawaqeetiApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
@@ -62,8 +64,7 @@
             android:name=".ui.MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.Mawaqeeti"
-            android:windowSoftInputMode="adjustResize">
+            android:theme="@style/Theme.Mawaqeeti">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -86,7 +87,7 @@
         <service
             android:name=".notification.AdhanService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
+            android:foregroundServiceType="systemExempted" />
 
         <!-- Keeps the app alive on a TV, and the TV awake for the last minutes before the adhan -->
         <service
@@ -115,20 +116,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Widget Receiver -->
-        <receiver
-            android:name=".widget.PrayerWidgetReceiver"
-            android:enabled="true"
-            android:exported="true"
-            android:label="@string/widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/prayer_widget_info" />
-        </receiver>
-
         <!-- TV Daydream Screensaver Service -->
         <service
             android:name=".service.PrayerScreensaverDreamService"
@@ -146,4 +133,4 @@
 
     </application>
 
-</manifest>
+</manifest>
