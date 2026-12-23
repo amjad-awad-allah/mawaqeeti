@@ -23,28 +23,19 @@
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
     <string name="back">Back</string>
-    <string name="location_section">Location &amp; Region</string>
-    <string name="city_label">City</string>
-    <string name="country_label">Country</string>
-    <string name="save_changes">Save Changes</string>
     <string name="offsets_section">Time Adjustments (minutes)</string>
     <string name="performance_section">Liquid Background Performance</string>
     <string name="mode_full">Full (Maximum Visual Experience)</string>
     <string name="mode_balanced">Balanced (Recommended)</string>
-    <string name="mode_saver">Battery Saver</string>
-    <string name="notifications_section">Alerts &amp; Adhan</string>
     <string name="enable_notifications">Enable Notifications</string>
     <string name="enable_notifications_sub">Reminders before prayer time</string>
     <string name="enable_adhan">Adhan Sound</string>
     <string name="enable_adhan_sub">Play Adhan at prayer time</string>
-    <string name="widget_section">Home Screen Widget</string>
     <string name="widget_desc">Add the Mawaqeeti widget directly to your home screen for quick access.</string>
     <string name="add_widget">Add Widget to Home Screen</string>
     <string name="widget_not_supported">Your launcher doesn\'t support auto-pinning. Please add it manually.</string>
-    <string name="language_section">Language</string>
     <string name="language_english">English</string>
     <string name="language_arabic">العربية</string>
-    <string name="language_restart_note">Restart the app to apply the language change.</string>
 
     <!-- Widget -->
     <string name="prayed_button">Prayed ✅</string>
@@ -63,7 +54,7 @@
     <string name="test_lab_title">Test Lab 🧪</string>
     <string name="time_left_to_adhan">Time left to Adhan</string>
     <string name="today_prayers">Today\'s Prayers</string>
-    <string name="minutes_format">%1$s%2$d m</string>
+    <string name="minutes_format">%1$s%2$s m</string>
     <string name="prayer_accepted">May Allah accept your %1$s prayer 🤲</string>
 
     <!-- Permission Dialog -->
@@ -88,17 +79,136 @@
     <!-- Location Auto-detect & Autocomplete -->
     <string name="get_current_location">Get Current Location</string>
     <string name="detecting_location">Detecting Location…</string>
-    <string name="location_success">Location set to %1$s, %2$s successfully!</string>
-    <string name="location_error">Failed to detect location: %1$s</string>
     <string name="location_permission_denied">Location permission denied</string>
     <string name="search_city_placeholder">Type city to search…</string>
     
     <!-- Dashboard / Screensaver -->
     <string name="dashboard_title">Prayer Dashboard</string>
-    <string name="dashboard_button">Prayer Dashboard 📺</string>
     <string name="bg_mode_label">Background Mode: %1$s</string>
     <string name="bg_mode_dynamic">Dynamic (Time of Day)</string>
     <string name="bg_mode_lavalamp">Lava Lamp</string>
     <string name="dashboard_hint">Tap anywhere to show controls</string>
     <string name="close_dashboard">Close Dashboard</string>
+
+    <!-- System Screensaver -->
+    <string name="screensaver_section">TV Screensaver</string>
+    <string name="screensaver_desc">Show the clock and prayer times when the TV is idle. Open the screensaver settings and choose Mawaqeeti.</string>
+    <string name="screensaver_open_settings">Open Screensaver Settings</string>
+    <string name="screensaver_not_supported">This TV has no screensaver page. Run run-on-tv.bat once on your computer, and a button to turn it on will appear here.</string>
+    <string name="screensaver_no_times">Prayer times are not available yet. Check the internet connection.</string>
+
+    <!-- TV mode -->
+    <string name="tv_mode">TV Mode</string>
+    <string name="tv_mode_sub">Turn on if this is a TV or TV box. Opens the full-screen Adhan and wakes the screen.</string>
+
+    <!-- Permission requests when the app opens -->
+    <string name="permission_notifications_title">Notification Permission</string>
+    <string name="permission_notifications_desc">Allow notifications so that prayer reminders can appear.</string>
+    <string name="permission_exact_alarm_title">Exact Alarm Permission</string>
+    <string name="permission_exact_alarm_desc">Allow \"Alarms &amp; reminders\" so that the Adhan plays exactly on time.</string>
+    <string name="permission_full_screen_title">Full-Screen Alert Permission</string>
+    <string name="permission_full_screen_desc">Allow full-screen notifications so that the Adhan screen can open at prayer time.</string>
+    <string name="permission_wake_screen_title">Wake Screen Permission</string>
+    <string name="permission_wake_screen_desc">Allow \"Turn screen on\" so that the TV can wake up from standby at prayer time.</string>
+
+    <!-- City, notices, iqama, Ramadan, settings groups and welcome -->
+    <string name="choose_city">Choose your city</string>
+    <string name="choose_city_hint">Type two or three letters, then pick. It is saved right away.</string>
+    <string name="suggested_cities">Biggest cities in your time zone</string>
+    <string name="results">Results</string>
+    <string name="no_city_found">No city found. Try another spelling, or a bigger city nearby.</string>
+    <string name="city_saved">City saved: %1$s</string>
+    <string name="change_city">Press to change the city</string>
+    <string name="detect_failed">This device could not find its location. Search for your city instead.</string>
+    <string name="key_space">Space</string>
+    <string name="key_clear">Clear</string>
+    <string name="key_backspace">Delete the last letter</string>
+    <string name="dashboard_short">Display Mode</string>
+    <string name="no_times">No prayer times yet</string>
+    <string name="sunrise">Sunrise</string>
+    <string name="last_update">Last update: %1$s</string>
+    <string name="notice_offline">No internet connection</string>
+    <string name="notice_old">These times are not for today and may be some minutes off</string>
+    <string name="notice_other_city">Still showing %1$s. The times for %2$s need internet.</string>
+    <string name="notice_no_data">Connect to the internet once to get the prayer times</string>
+    <string name="iqama_in">Iqama for %1$s in %2$s</string>
+    <string name="iqama_countdown">Iqama in %1$s</string>
+    <string name="ramadan_times">🌙 Imsak %1$s  •  Iftar %2$s</string>
+    <string name="settings_location">City &amp; Calculation</string>
+    <string name="settings_adhan">Adhan &amp; Alerts</string>
+    <string name="settings_times">Iqama &amp; Adjustments</string>
+    <string name="settings_ramadan">Ramadan &amp; Friday</string>
+    <string name="settings_display">Language &amp; Display</string>
+    <string name="settings_more">More</string>
+    <string name="calculation_method">Calculation method</string>
+    <string name="method_auto">Automatic, by country (%1$s)</string>
+    <string name="method_mwl">Muslim World League</string>
+    <string name="method_makkah">Umm al-Qura, Makkah</string>
+    <string name="method_egypt">Egyptian General Authority of Survey</string>
+    <string name="method_jordan">Jordan, Ministry of Awqaf</string>
+    <string name="method_gulf">Gulf Region</string>
+    <string name="method_dubai">Dubai</string>
+    <string name="method_kuwait">Kuwait</string>
+    <string name="method_qatar">Qatar</string>
+    <string name="method_tunisia">Tunisia</string>
+    <string name="method_algeria">Algeria</string>
+    <string name="method_morocco">Morocco</string>
+    <string name="method_turkey">Turkey, Diyanet</string>
+    <string name="method_france">France, UOIF</string>
+    <string name="method_portugal">Portugal, Lisbon</string>
+    <string name="method_russia">Russia</string>
+    <string name="method_isna">North America, ISNA</string>
+    <string name="method_karachi">Karachi</string>
+    <string name="method_singapore">Singapore, MUIS</string>
+    <string name="method_malaysia">Malaysia, JAKIM</string>
+    <string name="method_indonesia">Indonesia, Kemenag</string>
+    <string name="method_moonsighting">Moonsighting Committee</string>
+    <string name="method_tehran">Tehran</string>
+    <string name="method_jafari">Jafari, Qum</string>
+    <string name="sound_per_prayer">Sound for each prayer</string>
+    <string name="sound_per_prayer_hint">Press a prayer to change its sound.</string>
+    <string name="sound_full">Full adhan</string>
+    <string name="sound_custom">My recording</string>
+    <string name="sound_short">Short tone</string>
+    <string name="sound_silent">No sound</string>
+    <string name="play_sound">Play the sound</string>
+    <string name="stop_sound">Stop the sound</string>
+    <string name="play_adhan">Play the adhan</string>
+    <string name="choose_adhan_file">Choose another muezzin</string>
+    <string name="choose_adhan_file_sub">An audio file from this device or a USB stick</string>
+    <string name="adhan_file_saved">Saved. It now plays for all prayers.</string>
+    <string name="adhan_file_failed">This file cannot be played</string>
+    <string name="no_file_picker">This device has no app for picking files</string>
+    <string name="iqama_hint">Minutes from the adhan to the iqama. The countdown shows on the home screen and the adhan screen.</string>
+    <string name="off">Off</string>
+    <string name="less">%1$s, less</string>
+    <string name="more">%1$s, more</string>
+    <string name="ramadan_hint">Shows imsak and iftar on the home screen. The automatic start can be a day off from the announced one.</string>
+    <string name="ramadan_auto">Automatically in Ramadan</string>
+    <string name="ramadan_on">Always</string>
+    <string name="ramadan_off">Never</string>
+    <string name="friday">Friday</string>
+    <string name="friday_reminder">Friday prayer reminder</string>
+    <string name="friday_reminder_sub">One hour before the prayer. Alerts must be on.</string>
+    <string name="notif_title_friday">Friday prayer is near</string>
+    <string name="notif_desc_friday">%1$d minutes left. Remember Surat al-Kahf and prayers upon the Prophet ﷺ</string>
+    <string name="mode_still">Still background (for slower TVs)</string>
+    <string name="test_lab_sub">Try the alerts and the adhan</string>
+    <string name="data_sources">City data: GeoNames.org (CC BY 4.0). Prayer times: Aladhan.com.</string>
+    <string name="bg_mode_dark">Dark</string>
+    <string name="welcome_permissions">Let the adhan work on time</string>
+    <string name="welcome_permissions_text">Allow each of these once. The adhan may not work properly without them.</string>
+    <string name="welcome_permissions_done">Everything needed is allowed.</string>
+    <string name="welcome_sound">Try the adhan sound</string>
+    <string name="welcome_sound_text">Check that the volume of this device suits you.</string>
+    <string name="welcome_finish">Start</string>
+    <string name="next">Next</string>
+    <string name="welcome_method_text">Automatic suits most people. You can change this later in the settings.</string>
+    <string name="get_current_location_sub">Optional. Asks for the location permission the first time.</string>
+    <string name="location_off">Location is turned off on this device. Turn it on in the device settings, or search for your city.</string>
+    <string name="screensaver_use">Use Mawaqeeti as the screensaver</string>
+    <string name="screensaver_use_sub">Turning it off brings back the previous one.</string>
+    <string name="screensaver_show_now">Show the screensaver now</string>
+    <string name="screensaver_cannot_show">This TV cannot start it from here. Leave the TV idle to see it.</string>
+    <string name="screensaver_refused">This TV did not accept the change.</string>
 </resources>

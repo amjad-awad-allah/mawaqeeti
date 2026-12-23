@@ -27,7 +27,9 @@ import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.data.model.Timings
 import com.amjad.mawaqeeti.data.model.PrayerTime
 import com.amjad.mawaqeeti.util.PrayerCalculator
+import com.amjad.mawaqeeti.notification.PrayerAlarmEntryPoint
 import com.google.gson.Gson
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import java.time.LocalTime
@@ -50,6 +52,7 @@ class PrayerWidget : GlanceAppWidget() {
             val prayerTimesJson = dataStore.prayerTimesJson.collectAsState(initial = "").value ?: ""
             val prayerStates = dataStore.prayerStates.collectAsState(initial = emptyMap()).value
             val nextDayFajr = dataStore.nextDayFajrTime.collectAsState(initial = null).value
+            val offsets = dataStore.prayerOffsets.collectAsState(initial = emptyMap()).value
             
             val prefs = currentState<Preferences>()
             val isLoading = prefs[IS_LOADING] ?: false
@@ -57,7 +60,7 @@ class PrayerWidget : GlanceAppWidget() {
             
             WidgetContent(
                 localizedContext, 
-                prayerTimesJson, prayerStates, nextDayFajr, 
+                prayerTimesJson, prayerStates, offsets, nextDayFajr,
                 isLoading, isPending
             )
         }
@@ -68,6 +71,7 @@ class PrayerWidget : GlanceAppWidget() {
         context: Context, 
         prayerTimesJson: String, 
         prayerStates: Map<String, Boolean>,
+        offsets: Map<String, Int>,
         nextDayFajr: String?,
         isLoading: Boolean,
         isPending: Boolean
@@ -81,8 +85,11 @@ class PrayerWidget : GlanceAppWidget() {
                 val gson = Gson()
                 val timings = gson.fromJson(prayerTimesJson, Timings::class.java)
                 // Use PrayerMapper — English keys, no duplicated Arabic lists
-                val prayerList = com.amjad.mawaqeeti.util.PrayerMapper.build(timings, states = prayerStates)
-                val result = PrayerCalculator.findNextPrayer(prayerList, nextDayFajr)
+                val prayerList = com.amjad.mawaqeeti.util.PrayerMapper.build(timings, offsets, prayerStates)
+                val tomorrowFajr = nextDayFajr?.let {
+                    PrayerCalculator.applyOffsets(it, offsets["Fajr"] ?: 0)
+                }
+                val result = PrayerCalculator.findNextPrayer(prayerList, tomorrowFajr)
                 val next = result.first
                 val isNextDay = result.second
                 
@@ -203,11 +210,15 @@ class PrayedActionCallback : ActionCallback {
             val timings = Gson().fromJson(json, Timings::class.java)
             val states = dataStore.prayerStates.first()
             // Use PrayerMapper — English keys, no duplicated Arabic lists
-            val prayerList = com.amjad.mawaqeeti.util.PrayerMapper.build(timings, states = states)
+            val prayerList = com.amjad.mawaqeeti.util.PrayerMapper.build(timings, dataStore.prayerOffsets.first(), states)
             PrayerCalculator.findActivePrayer(prayerList)?.let { active ->
                 // active.key is already the English key ("Fajr", "Dhuhr", etc.)
                 // No reverse Arabic→English mapping needed
                 dataStore.setPrayerPrayed(active.key, true)
+                EntryPointAccessors
+                    .fromApplication(context.applicationContext, PrayerAlarmEntryPoint::class.java)
+                    .prayerAlarmManager()
+                    .rescheduleFromCache()
             }
         }
         updateAppWidgetState(context, glanceId) { it[PrayerWidget.IS_P_PENDING] = false }

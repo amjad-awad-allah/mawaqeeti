@@ -18,7 +18,10 @@ data class Timings(
     val Dhuhr: String,
     val Asr: String,
     val Maghrib: String,
-    val Isha: String
+    val Isha: String,
+    // Missing in times stored by older versions of the app
+    val Sunrise: String? = null,
+    val Imsak: String? = null
 )
 
 data class DateInfo(

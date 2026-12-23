@@ -1,0 +1,105 @@
+package com.amjad.mawaqeeti.notification
+
+import com.amjad.mawaqeeti.data.model.PrayerTime
+import com.amjad.mawaqeeti.data.model.Timings
+import com.amjad.mawaqeeti.util.PrayerMapper
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.LocalDateTime
+
+class AlarmPlannerTest {
+
+    private val prayers = listOf(
+        PrayerTime("Fajr", "06:10"),
+        PrayerTime("Dhuhr", "12:30"),
+        PrayerTime("Asr", "14:20"),
+        PrayerTime("Maghrib", "16:30"),
+        PrayerTime("Isha", "18:20")
+    )
+
+    private fun at(text: String) = LocalDateTime.parse(text)
+
+    private fun List<PlannedAlarm>.time(key: String, phase: Int) =
+        single { it.prayerKey == key && it.minutesBefore == phase }.at
+
+    @Test
+    fun everyPrayerAndPhaseAlwaysHasOneFutureAlarm() {
+        var now = at("2026-12-22T00:00")
+        repeat(48 * 4) {
+            val plan = AlarmPlanner.plan(prayers, now)
+            assertEquals(25, plan.size)
+            assertTrue(plan.all { it.at.isAfter(now) })
+            now = now.plusMinutes(15)
+        }
+    }
+
+    @Test
+    fun followingTheAlarmsAloneRingsEveryAdhanForAWeek() {
+        // Reschedule only when an alarm fires, as on a TV nobody touches
+        var now = at("2026-12-22T00:00")
+        val end = now.plusDays(7)
+        var adhans = 0
+        while (true) {
+            val next = AlarmPlanner.plan(prayers, now).minByOrNull { it.at }!!
+            if (next.at.isAfter(end)) break
+            if (next.minutesBefore == 0) adhans++
+            now = next.at
+        }
+        assertEquals(35, adhans)
+    }
+
+    @Test
+    fun alarmThatJustFiredMovesToTomorrow() {
+        val plan = AlarmPlanner.plan(prayers, at("2026-12-22T12:30"))
+        assertEquals(at("2026-12-23T12:30"), plan.time("Dhuhr", 0))
+        assertEquals(at("2026-12-22T14:20"), plan.time("Asr", 0))
+    }
+
+    @Test
+    fun prayedPrayerSkipsTodayButNotTomorrow() {
+        val marked = prayers.map { if (it.key == "Isha") it.copy(isPrayed = true) else it }
+        val plan = AlarmPlanner.plan(marked, at("2026-12-22T15:00"))
+        assertEquals(at("2026-12-23T18:20"), plan.time("Isha", 0))
+    }
+
+    @Test
+    fun reminderCanFallOnTheEveningBefore() {
+        val early = listOf(PrayerTime("Fajr", "00:30"))
+        assertEquals(at("2026-06-20T23:30"), AlarmPlanner.plan(early, at("2026-06-20T20:00")).time("Fajr", 60))
+        assertEquals(at("2026-06-21T23:30"), AlarmPlanner.plan(early, at("2026-06-20T23:45")).time("Fajr", 60))
+    }
+
+    @Test
+    fun usesTomorrowsFajrWhenKnown() {
+        val plan = AlarmPlanner.plan(prayers, at("2026-12-22T20:00"), tomorrowFajr = "06:11")
+        assertEquals(at("2026-12-23T06:11"), plan.time("Fajr", 0))
+        assertEquals(at("2026-12-23T05:56"), plan.time("Fajr", 15))
+    }
+
+    /** What is planned when the first Fajr reminder fires and today's times are not fetched yet. */
+    private fun planWithYesterdaysTimes(yesterdayFajr: String, todayFajr: String, now: String): List<PlannedAlarm> {
+        val stored = Timings(yesterdayFajr, "13:30", "17:00", "20:00", "21:50")
+        val timings = AlarmPlanner.timingsForToday(stored, nextDayFajr = todayFajr, storedForToday = false)
+        return AlarmPlanner.plan(PrayerMapper.build(timings), at(now))
+    }
+
+    @Test
+    fun fajrReminderDoesNotRepeatBeforeTodaysTimesAreFetched() {
+        val plan = planWithYesterdaysTimes("05:11", "05:10", now = "2027-04-02T04:10")
+        assertEquals(at("2027-04-03T04:10"), plan.time("Fajr", 60))
+        assertEquals(at("2027-04-02T05:10"), plan.time("Fajr", 0))
+    }
+
+    @Test
+    fun fajrIsNotEarlyBeforeTodaysTimesAreFetched() {
+        val plan = planWithYesterdaysTimes("05:10", "05:12", now = "2027-09-10T04:12")
+        assertEquals(at("2027-09-10T05:12"), plan.time("Fajr", 0))
+    }
+
+    @Test
+    fun todaysOwnTimesAreKept() {
+        val stored = Timings("05:10", "13:30", "17:00", "20:00", "21:50")
+        assertEquals(stored, AlarmPlanner.timingsForToday(stored, "05:12", storedForToday = true))
+        assertEquals(stored, AlarmPlanner.timingsForToday(stored, null, storedForToday = false))
+    }
+}

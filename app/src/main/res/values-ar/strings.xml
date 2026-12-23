@@ -23,28 +23,19 @@
     <!-- Settings Screen -->
     <string name="settings_title">الإعدادات</string>
     <string name="back">رجوع</string>
-    <string name="location_section">الموقع والمنطقة</string>
-    <string name="city_label">المدينة</string>
-    <string name="country_label">الدولة</string>
-    <string name="save_changes">حفظ التغييرات</string>
     <string name="offsets_section">تعديل التواقيت (دقائق)</string>
     <string name="performance_section">أداء الخلفية السائلة</string>
     <string name="mode_full">أداء كامل (بصمة بصرية قصوى)</string>
     <string name="mode_balanced">متوازن (موصى به)</string>
-    <string name="mode_saver">توفير الطاقة</string>
-    <string name="notifications_section">التنبيهات والأذان</string>
     <string name="enable_notifications">تفعيل التنبيهات</string>
     <string name="enable_notifications_sub">تنبيهات قبل موعد الصلاة</string>
     <string name="enable_adhan">صوت الأذان</string>
     <string name="enable_adhan_sub">تشغيل الأذان عند الموعد</string>
-    <string name="widget_section">الإضافات (Widget)</string>
     <string name="widget_desc">أضف تطبيق \'مواقيتي\' المصغر مباشرة إلى شاشتك الرئيسية للوصول السريع.</string>
     <string name="add_widget">إضافة الويدجت للشاشة الرئيسية</string>
     <string name="widget_not_supported">واجهة جهازك لا تدعم الإضافة التلقائية، يرجى إضافته يدوياً</string>
-    <string name="language_section">اللغة</string>
     <string name="language_english">English</string>
     <string name="language_arabic">العربية</string>
-    <string name="language_restart_note">أعد تشغيل التطبيق لتطبيق تغيير اللغة.</string>
 
     <!-- Widget -->
     <string name="prayed_button">أديت الصلاة ✅</string>
@@ -63,7 +54,7 @@
     <string name="test_lab_title">مختبر الاختبار 🧪</string>
     <string name="time_left_to_adhan">متبقي على رفع الأذان</string>
     <string name="today_prayers">صلوات اليوم</string>
-    <string name="minutes_format">%1$s%2$d د</string>
+    <string name="minutes_format">%1$s%2$s د</string>
     <string name="prayer_accepted">تقبل الله منك صلاة %1$s 🤲</string>
 
     <!-- Permission Dialog -->
@@ -88,17 +79,136 @@
     <!-- Location Auto-detect & Autocomplete -->
     <string name="get_current_location">تحديد موقعي الحالي</string>
     <string name="detecting_location">جاري تحديد الموقع الجغرافي…</string>
-    <string name="location_success">تم تحديد الموقع: %1$s، %2$s بنجاح!</string>
-    <string name="location_error">فشل تحديد الموقع: %1$s</string>
     <string name="location_permission_denied">تم رفض إذن الوصول للموقع الجغرافي</string>
     <string name="search_city_placeholder">اكتب اسم المدينة للبحث…</string>
     
     <!-- Dashboard / Screensaver -->
     <string name="dashboard_title">لوحة عرض الصلاة</string>
-    <string name="dashboard_button">شاشة العرض الدائم 📺</string>
     <string name="bg_mode_label">نمط الخلفية: %1$s</string>
     <string name="bg_mode_dynamic">تفاعلي (حسب وقت الصلاة)</string>
     <string name="bg_mode_lavalamp">مصباح اللافا (Lava Lamp)</string>
     <string name="dashboard_hint">انقر في أي مكان لإظهار أدوات التحكم</string>
     <string name="close_dashboard">إغلاق لوحة العرض</string>
+
+    <!-- System Screensaver -->
+    <string name="screensaver_section">شاشة التوقف للتلفزيون</string>
+    <string name="screensaver_desc">اعرض الساعة ومواقيت الصلاة عندما يكون التلفزيون خاملاً. افتح إعدادات شاشة التوقف ثم اختر مواقيتي.</string>
+    <string name="screensaver_open_settings">فتح إعدادات شاشة التوقف</string>
+    <string name="screensaver_not_supported">لا توجد صفحة لشاشة التوقف على هذا التلفزيون. شغّل ملف run-on-tv.bat مرة واحدة من الكمبيوتر، وسيظهر هنا زر لتفعيلها.</string>
+    <string name="screensaver_no_times">مواقيت الصلاة غير متوفرة بعد. تحقق من الاتصال بالإنترنت.</string>
+
+    <!-- TV mode -->
+    <string name="tv_mode">وضع التلفزيون</string>
+    <string name="tv_mode_sub">فعّله إذا كان هذا الجهاز تلفازاً أو TV Box، لتظهر شاشة الأذان الكاملة وتضيء الشاشة.</string>
+
+    <!-- Permission requests when the app opens -->
+    <string name="permission_notifications_title">تصريح الإشعارات</string>
+    <string name="permission_notifications_desc">اسمح بالإشعارات لتظهر تنبيهات الصلاة.</string>
+    <string name="permission_exact_alarm_title">تصريح المنبه الدقيق</string>
+    <string name="permission_exact_alarm_desc">اسمح بـ \"المنبهات والتذكيرات\" ليعمل الأذان في موعده بالضبط.</string>
+    <string name="permission_full_screen_title">تصريح التنبيه بملء الشاشة</string>
+    <string name="permission_full_screen_desc">اسمح بالإشعارات بملء الشاشة لتظهر شاشة الأذان عند موعد الصلاة.</string>
+    <string name="permission_wake_screen_title">تصريح تشغيل الشاشة</string>
+    <string name="permission_wake_screen_desc">اسمح بـ \"تشغيل الشاشة\" ليضيء التلفاز من وضع السكون عند موعد الصلاة.</string>
+
+    <!-- City, notices, iqama, Ramadan, settings groups and welcome -->
+    <string name="choose_city">اختر مدينتك</string>
+    <string name="choose_city_hint">اكتب حرفين أو ثلاثة ثم اختر، ويتم الحفظ مباشرة.</string>
+    <string name="suggested_cities">أكبر المدن في توقيتك</string>
+    <string name="results">النتائج</string>
+    <string name="no_city_found">لم نجد المدينة. جرّب كتابة أخرى أو مدينة أكبر قريبة منك.</string>
+    <string name="city_saved">تم حفظ المدينة: %1$s</string>
+    <string name="change_city">اضغط لتغيير المدينة</string>
+    <string name="detect_failed">تعذّر على هذا الجهاز تحديد موقعه. ابحث عن مدينتك بدلاً من ذلك.</string>
+    <string name="key_space">مسافة</string>
+    <string name="key_clear">مسح الكل</string>
+    <string name="key_backspace">حذف آخر حرف</string>
+    <string name="dashboard_short">العرض الدائم</string>
+    <string name="no_times">لا توجد مواقيت بعد</string>
+    <string name="sunrise">الشروق</string>
+    <string name="last_update">آخر تحديث: %1$s</string>
+    <string name="notice_offline">لا يوجد اتصال بالإنترنت</string>
+    <string name="notice_old">هذه المواقيت ليست لليوم وقد تختلف بضع دقائق</string>
+    <string name="notice_other_city">المعروض ما زال مواقيت %1$s. مواقيت %2$s تحتاج إلى إنترنت.</string>
+    <string name="notice_no_data">اتصل بالإنترنت مرة واحدة لجلب مواقيت الصلاة</string>
+    <string name="iqama_in">إقامة %1$s بعد %2$s</string>
+    <string name="iqama_countdown">الإقامة بعد %1$s</string>
+    <string name="ramadan_times">🌙 الإمساك %1$s  •  الإفطار %2$s</string>
+    <string name="settings_location">المدينة وطريقة الحساب</string>
+    <string name="settings_adhan">الأذان والتنبيهات</string>
+    <string name="settings_times">الإقامة وتعديل المواقيت</string>
+    <string name="settings_ramadan">رمضان والجمعة</string>
+    <string name="settings_display">اللغة والشاشة</string>
+    <string name="settings_more">المزيد</string>
+    <string name="calculation_method">طريقة الحساب</string>
+    <string name="method_auto">تلقائي حسب البلد (%1$s)</string>
+    <string name="method_mwl">رابطة العالم الإسلامي</string>
+    <string name="method_makkah">أم القرى، مكة المكرمة</string>
+    <string name="method_egypt">الهيئة المصرية العامة للمساحة</string>
+    <string name="method_jordan">وزارة الأوقاف، الأردن</string>
+    <string name="method_gulf">منطقة الخليج</string>
+    <string name="method_dubai">دبي</string>
+    <string name="method_kuwait">الكويت</string>
+    <string name="method_qatar">قطر</string>
+    <string name="method_tunisia">تونس</string>
+    <string name="method_algeria">الجزائر</string>
+    <string name="method_morocco">المغرب</string>
+    <string name="method_turkey">رئاسة الشؤون الدينية، تركيا</string>
+    <string name="method_france">اتحاد المنظمات الإسلامية، فرنسا</string>
+    <string name="method_portugal">لشبونة، البرتغال</string>
+    <string name="method_russia">روسيا</string>
+    <string name="method_isna">أمريكا الشمالية (ISNA)</string>
+    <string name="method_karachi">جامعة العلوم الإسلامية، كراتشي</string>
+    <string name="method_singapore">سنغافورة</string>
+    <string name="method_malaysia">ماليزيا</string>
+    <string name="method_indonesia">إندونيسيا</string>
+    <string name="method_moonsighting">لجنة رؤية الهلال</string>
+    <string name="method_tehran">جامعة طهران</string>
+    <string name="method_jafari">الجعفري، قم</string>
+    <string name="sound_per_prayer">صوت كل صلاة</string>
+    <string name="sound_per_prayer_hint">اضغط على الصلاة لتغيير صوتها.</string>
+    <string name="sound_full">أذان كامل</string>
+    <string name="sound_custom">تسجيل من اختياري</string>
+    <string name="sound_short">نغمة قصيرة</string>
+    <string name="sound_silent">بدون صوت</string>
+    <string name="play_sound">تشغيل الصوت</string>
+    <string name="stop_sound">إيقاف الصوت</string>
+    <string name="play_adhan">تشغيل الأذان</string>
+    <string name="choose_adhan_file">اختيار مؤذن آخر</string>
+    <string name="choose_adhan_file_sub">ملف صوتي من هذا الجهاز أو من USB</string>
+    <string name="adhan_file_saved">تم الحفظ، وسيعمل لكل الصلوات.</string>
+    <string name="adhan_file_failed">لا يمكن تشغيل هذا الملف</string>
+    <string name="no_file_picker">لا يوجد على هذا الجهاز تطبيق لاختيار الملفات</string>
+    <string name="iqama_hint">عدد الدقائق من الأذان إلى الإقامة. يظهر العداد على الشاشة الرئيسية وشاشة الأذان.</string>
+    <string name="off">متوقف</string>
+    <string name="less">%1$s، إنقاص</string>
+    <string name="more">%1$s، زيادة</string>
+    <string name="ramadan_hint">يعرض الإمساك والإفطار على الشاشة الرئيسية. قد يختلف البدء التلقائي يوماً عن الإعلان الرسمي.</string>
+    <string name="ramadan_auto">تلقائياً في رمضان</string>
+    <string name="ramadan_on">دائماً</string>
+    <string name="ramadan_off">أبداً</string>
+    <string name="friday">الجمعة</string>
+    <string name="friday_reminder">تذكير صلاة الجمعة</string>
+    <string name="friday_reminder_sub">قبل الصلاة بساعة. يجب أن تكون التنبيهات مفعّلة.</string>
+    <string name="notif_title_friday">اقتربت صلاة الجمعة</string>
+    <string name="notif_desc_friday">بقي %1$d دقيقة. لا تنسَ سورة الكهف والصلاة على النبي ﷺ</string>
+    <string name="mode_still">خلفية ثابتة (للأجهزة الأبطأ)</string>
+    <string name="test_lab_sub">تجربة التنبيهات والأذان</string>
+    <string name="data_sources">بيانات المدن من GeoNames.org برخصة CC BY 4.0، والمواقيت من Aladhan.com</string>
+    <string name="bg_mode_dark">داكن</string>
+    <string name="welcome_permissions">ليعمل الأذان في وقته</string>
+    <string name="welcome_permissions_text">اسمح بكل واحد من هذه مرة واحدة. قد لا يعمل الأذان جيداً بدونها.</string>
+    <string name="welcome_permissions_done">كل التصاريح المطلوبة مفعّلة.</string>
+    <string name="welcome_sound">جرّب صوت الأذان</string>
+    <string name="welcome_sound_text">تأكد أن مستوى صوت الجهاز يناسبك.</string>
+    <string name="welcome_finish">ابدأ</string>
+    <string name="next">التالي</string>
+    <string name="welcome_method_text">الخيار التلقائي مناسب لأغلب الناس. يمكنك تغييره لاحقاً من الإعدادات.</string>
+    <string name="get_current_location_sub">اختياري. يطلب إذن الموقع عند أول استعمال فقط.</string>
+    <string name="location_off">خدمة الموقع مطفأة على هذا الجهاز. شغّلها من إعدادات الجهاز أو ابحث عن مدينتك.</string>
+    <string name="screensaver_use">استخدام مواقيتي كشاشة توقف</string>
+    <string name="screensaver_use_sub">عند إيقافه تعود شاشة التوقف السابقة.</string>
+    <string name="screensaver_show_now">عرض شاشة التوقف الآن</string>
+    <string name="screensaver_cannot_show">لا يمكن تشغيلها من هنا على هذا التلفزيون. اترك التلفزيون دون استخدام لتظهر.</string>
+    <string name="screensaver_refused">لم يقبل هذا التلفزيون التغيير.</string>
 </resources>

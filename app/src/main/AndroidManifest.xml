@@ -6,16 +6,41 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Android 13+ grants USE_EXACT_ALARM to alarm apps on install; 12 uses SCHEDULE_EXACT_ALARM -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 14+ ignores wake-up wake locks without it. Special access: allowed in settings or with adb -->
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- Only a computer can allow it (run-on-tv.bat does). Then the app can make itself the
+         screensaver on TVs whose settings have no page for that -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
+
+    <!-- LavaLamp asks for the microphone for an effect this app does not use. Keeping it would
+         also hide the app from TVs without a microphone on Google Play. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+
+    <!-- Lets AppPermissions check whether this device has the "Turn screen on" settings page -->
+    <queries>
+        <intent>
+            <action android:name="android.settings.TURN_SCREEN_ON_SETTINGS" />
+            <data android:scheme="package" />
+        </intent>
+    </queries>
 
     <!-- TV Features -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <!-- The location permissions would otherwise hide the app from TVs without GPS -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <application
         android:name="com.amjad.mawaqeeti.MawaqeetiApp"
@@ -33,9 +58,7 @@
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.Mawaqeeti"
-            android:windowSoftInputMode="adjustResize"
-            android:showWhenLocked="true"
-            android:turnScreenOn="true">
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -43,19 +66,41 @@
             </intent-filter>
         </activity>
 
+        <!-- Full-screen adhan, opened over whatever is on the TV -->
+        <activity
+            android:name=".ui.adhan.AdhanActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.Mawaqeeti"
+            android:turnScreenOn="true"
+            tools:targetApi="o_mr1" />
+
+        <!-- Plays the adhan and reminder sounds, also while the screen is off -->
+        <service
+            android:name=".notification.AdhanService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <!-- Notification Alarm Receiver -->
         <receiver
             android:name=".notification.AlarmReceiver"
             android:enabled="true"
             android:exported="false" />
 
-        <!-- Reboot Receiver to reschedule alarms -->
+        <!-- Reschedules alarms after a reboot, an app update or a clock change -->
         <receiver
             android:name=".notification.BootReceiver"
             android:enabled="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 
@@ -90,4 +135,4 @@
 
     </application>
 
-</manifest>
+</manifest>

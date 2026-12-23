@@ -2,6 +2,8 @@ package com.amjad.mawaqeeti.ui.home
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,17 +28,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.res.stringResource
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.PrayerTime
+import com.amjad.mawaqeeti.ui.components.*
 import com.amjad.mawaqeeti.util.LocaleUtils
-import com.example.lavalamp.LavaContainerMode
-import com.example.lavalamp.LavaLamp
-import com.example.lavalamp.LavaLampStyle
-import com.example.lavalamp.LavaMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onSettingsClick: () -> Unit,
-    onTestClick: () -> Unit,
+    onCityClick: () -> Unit,
     onDashboardClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -54,26 +53,8 @@ fun HomeScreen(
         }
     }
     
-    val (speed, particles, flowIntensity) = when (uiState.lavaMode) {
-        "FULL" -> Triple(0.6f, true, 0.6f)
-        "BATTERY_SAVER" -> Triple(0.2f, false, 0.1f)
-        else -> Triple(0.4f, false, 0.4f) // BALANCED
-    }
-
-    val lavaColors = when (uiState.progressCount) {
-        in 0..2 -> listOf(Color(0xFF0D1B2A), Color(0xFF1B263B)) // Calm Blue/Indico
-        in 3..4 -> listOf(Color(0xFFE65100), Color(0xFFFF9800)) // Encouraging Orange
-        else -> listOf(Color(0xFF2E7D32), Color(0xFFFFD700)) // Glorious Green/Gold for 5/5
-    }
-
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF03070C))) {
-        // Universal Liquid Background - Reactive to mode and progress
-        // lavalamb
-        LavaLamp(
-            containerMode = LavaContainerMode.AMBIENT_BACKGROUND ,// No glass bottle,
-            modifier = Modifier.fillMaxSize().alpha(0.3f),
-            speed = speed,
-        )
+        AppBackground(uiState.lavaMode, speed = 0.4f, alpha = 0.3f)
 
         Scaffold(
             containerColor = Color.Transparent,
@@ -89,30 +70,8 @@ fun HomeScreen(
                         )
                     },
                     actions = {
-                        IconButton(
-                            onClick = onDashboardClick,
-                            modifier = Modifier.background(Color.White.copy(alpha = 0.05f), CircleShape)
-                        ) {
-                            Icon(Icons.Default.Tv, "Dashboard", tint = Color.White)
-                        }
-                        
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        IconButton(
-                            onClick = onTestClick,
-                            modifier = Modifier.background(Color.White.copy(alpha = 0.05f), CircleShape)
-                        ) {
-                            Icon(Icons.Default.BugReport, "Test", tint = Color.White)
-                        }
-                        
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        IconButton(
-                            onClick = onSettingsClick,
-                            modifier = Modifier.background(Color.White.copy(alpha = 0.05f), CircleShape)
-                        ) {
-                            Icon(Icons.Default.Settings, "Settings", tint = Color.White)
-                        }
+                        IconAction(Icons.Default.Tv, stringResource(R.string.dashboard_short), onDashboardClick)
+                        IconAction(Icons.Default.Settings, stringResource(R.string.settings_title), onSettingsClick)
                     }
                 )
             }
@@ -125,10 +84,15 @@ fun HomeScreen(
                     .padding(horizontal = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                TextAction(uiState.cityName, onCityClick, icon = Icons.Default.LocationOn)
+                TimesNoticeView(uiState, Modifier.padding(top = 8.dp))
+
                 // The Master Liquid Card with Obstacle Deflection
                 Box(modifier = Modifier.padding(vertical = 16.dp)) {
                     LiquidCountdownCard(uiState)
                 }
+                IqamaView(uiState)
+                RamadanView(uiState)
                 
                 Spacer(modifier = Modifier.height(32.dp))
                 
@@ -154,6 +118,7 @@ fun HomeScreen(
                         isNext = uiState.nextPrayer?.key == prayer.key,
                         onPrayed = { viewModel.togglePrayer(prayer.key, !prayer.isPrayed) }
                     )
+                    if (prayer.key == "Fajr") uiState.sunrise?.let { SunriseRow(it) }
                     Spacer(modifier = Modifier.height(12.dp))
                 }
                 
@@ -162,7 +127,7 @@ fun HomeScreen(
         }
 
         if (uiState.showCompletionOverlay) {
-            CompletionOverlay(onDismiss = { viewModel.dismissCompletionOverlay() })
+            CompletionOverlay(uiState.lavaMode, onDismiss = { viewModel.dismissCompletionOverlay() })
         }
     }
 }
@@ -178,14 +143,8 @@ fun LiquidCountdownCard(uiState: HomeUiState) {
             .clip(RoundedCornerShape(40.dp))
             .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(40.dp))
     ) {
-        // INTERNAL LIQUID - Acting as the "Soul" of the card
-        // lavalamb
-        LavaLamp(
-            containerMode = LavaContainerMode.AMBIENT_BACKGROUND ,// No glass bottle,
-            modifier = Modifier.fillMaxSize(),
-            speed = 0.6f
-        )
-        
+        AppBackground(uiState.lavaMode, speed = 0.6f)
+
         // Glassy Overlay
         Box(
             modifier = Modifier
@@ -208,7 +167,7 @@ fun LiquidCountdownCard(uiState: HomeUiState) {
                         val ctx = androidx.compose.ui.platform.LocalContext.current
                         val displayName = LocaleUtils.getPrayerDisplayName(ctx, it.key)
                         stringResource(R.string.next_prayer_label, displayName)
-                    } ?: stringResource(R.string.loading),
+                    } ?: stringResource(if (uiState.notice == null) R.string.loading else R.string.no_times),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelLarge,
                     color = Color.White
@@ -218,7 +177,7 @@ fun LiquidCountdownCard(uiState: HomeUiState) {
             Spacer(modifier = Modifier.height(8.dp))
             
             Text(
-                text = uiState.timeLeft,
+                text = if (uiState.nextPrayer != null) uiState.timeLeft else "--:--",
                 style = TextStyle(
                     fontWeight = FontWeight.Black,
                     fontSize = 72.sp,
@@ -234,6 +193,8 @@ fun LiquidCountdownCard(uiState: HomeUiState) {
 
 @Composable
 fun ModernLiquidPrayerItem(prayer: PrayerTime, isNext: Boolean, onPrayed: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
     val cardAlpha = if (prayer.isPrayed) 0.4f else 1f
     val accentColor = if (isNext) Color(0xFF64FFDA) else Color.White
     
@@ -242,8 +203,13 @@ fun ModernLiquidPrayerItem(prayer: PrayerTime, isNext: Boolean, onPrayed: () -> 
             .fillMaxWidth()
             .height(80.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(if (isNext) Color.White.copy(alpha = 0.05f) else Color.Transparent)
-            .clickable { onPrayed() }
+            .background(when {
+                focused -> Accent.copy(alpha = 0.3f)
+                isNext -> Color.White.copy(alpha = 0.05f)
+                else -> Color.Transparent
+            })
+            .border(3.dp, if (focused) Color.White else Color.Transparent, RoundedCornerShape(24.dp))
+            .clickable(interactionSource, LocalIndication.current) { onPrayed() }
             .alpha(cardAlpha)
     ) {
         // If it's the next prayer, add a subtle liquid pulse at the side
@@ -266,7 +232,7 @@ fun ModernLiquidPrayerItem(prayer: PrayerTime, isNext: Boolean, onPrayed: () -> 
                         if (prayer.isPrayed) {
                             Icon(Icons.Default.Done, null, tint = Color(0xFF64FFDA), modifier = Modifier.size(20.dp))
                         } else {
-                            Text(prayer.key.take(1), color = accentColor, fontWeight = FontWeight.Bold)
+                            Text(prayer.key.removePrefix("ال").take(1), color = accentColor, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -299,19 +265,14 @@ fun getColorsForProgress(count: Int): List<Color> {
 }
 
 @Composable
-fun CompletionOverlay(onDismiss: () -> Unit) {
+fun CompletionOverlay(mode: String, onDismiss: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.85f)),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(modifier = Modifier.size(240.dp).clip(CircleShape)) {
-                // lavalamb
-                LavaLamp(
-                    containerMode = LavaContainerMode.AMBIENT_BACKGROUND ,// No glass bottle,
-                    modifier = Modifier.fillMaxSize(),
-                    speed = 1f
-                )
+                AppBackground(mode, speed = 1f)
                 Icon(
                     Icons.Default.EmojiEvents, 
                     null, 
@@ -323,14 +284,7 @@ fun CompletionOverlay(onDismiss: () -> Unit) {
             Text(stringResource(R.string.mashallah), style = MaterialTheme.typography.displaySmall, color = Color.White, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.all_prayers_done), color = Color.White.copy(alpha = 0.7f))
             Spacer(Modifier.height(40.dp))
-            Button(
-                onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF64FFDA)),
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.height(56.dp).padding(horizontal = 32.dp)
-            ) {
-                Text(stringResource(R.string.alhamdulillah), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            }
+            TextAction(stringResource(R.string.alhamdulillah), onDismiss, Modifier.initialFocus(), fontSize = 18)
         }
     }
 }

@@ -1,0 +1,192 @@
+package com.amjad.mawaqeeti.ui.welcome
+
+import android.Manifest
+import android.app.Activity
+import android.content.ContextWrapper
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.amjad.mawaqeeti.R
+import com.amjad.mawaqeeti.ui.city.CityPickerScreen
+import com.amjad.mawaqeeti.ui.components.*
+import com.amjad.mawaqeeti.ui.settings.MethodChoices
+import com.amjad.mawaqeeti.ui.settings.SettingsViewModel
+import com.amjad.mawaqeeti.util.AppPermission
+import com.amjad.mawaqeeti.util.AppPermissions
+
+enum class WelcomeStep { LANGUAGE, CITY, METHOD, PERMISSIONS, SOUND }
+
+/**
+ * Shown once, before the home screen.
+ *
+ * @param onLanguageChanged has to recreate the activity, which applies the language. The step
+ * is saved, so the welcome continues where it was.
+ */
+@Composable
+fun WelcomeScreen(
+    isTv: Boolean,
+    onLanguageChanged: () -> Unit,
+    onDone: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
+    var step by rememberSaveable { mutableStateOf(WelcomeStep.LANGUAGE) }
+    val settings by viewModel.state.collectAsState()
+    val state = settings ?: return
+
+    BackHandler(enabled = step != WelcomeStep.LANGUAGE) { step = WelcomeStep.entries[step.ordinal - 1] }
+
+    Box(Modifier.fillMaxSize().background(Night)) {
+        AppBackground(state.backgroundMode, speed = 0.2f, alpha = 0.25f)
+        when (step) {
+            WelcomeStep.LANGUAGE -> LanguageStep { code ->
+                step = WelcomeStep.CITY
+                if (code != state.language) viewModel.setLanguage(code, onLanguageChanged)
+            }
+            WelcomeStep.CITY -> CityPickerScreen(
+                isTv = isTv, onBack = null, onSaved = { step = WelcomeStep.METHOD }
+            )
+            WelcomeStep.METHOD -> StepLayout(
+                stringResource(R.string.calculation_method), stringResource(R.string.welcome_method_text)
+            ) {
+                MethodChoices(state, focusCurrent = true) { method ->
+                    viewModel.setMethod(method)
+                    step = WelcomeStep.PERMISSIONS
+                }
+            }
+            WelcomeStep.PERMISSIONS -> PermissionsStep(isTv) { step = WelcomeStep.SOUND }
+            WelcomeStep.SOUND -> SoundStep(
+                onPlay = { viewModel.playAdhan("Dhuhr") },
+                onStop = viewModel::stopAdhan,
+                onDone = { viewModel.finishWelcome(onDone) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepLayout(title: String, text: String, content: @Composable ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text, Modifier.padding(top = 8.dp, bottom = 20.dp),
+                color = Color.White.copy(alpha = 0.75f), fontSize = 17.sp, textAlign = TextAlign.Center
+            )
+            content()
+        }
+    }
+}
+
+/** In both languages, because the right one is not known yet. */
+@Composable
+private fun LanguageStep(onChosen: (String) -> Unit) {
+    StepLayout("مواقيتي · Mawaqeeti", "اختر لغة التطبيق · Choose the app language") {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextAction("العربية", { onChosen("ar") }, Modifier.initialFocus(), fontSize = 22)
+            TextAction("English", { onChosen("en") }, fontSize = 22)
+        }
+    }
+}
+
+@Composable
+private fun PermissionsStep(isTv: Boolean, onNext: () -> Unit) {
+    val context = LocalContext.current
+    val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+        .filterIsInstance<Activity>().firstOrNull()
+    var missing by remember { mutableStateOf(AppPermissions.missing(context, isTv)) }
+    // The user comes back from a settings page
+    LifecycleResumeEffect(Unit) {
+        missing = AppPermissions.missing(context, isTv)
+        onPauseOrDispose { }
+    }
+    fun canExplain() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
+    var couldExplainBefore by rememberSaveable { mutableStateOf(false) }
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        missing = AppPermissions.missing(context, isTv)
+        // Refused twice: Android no longer shows its dialog, so only the settings page is left
+        if (!granted && !couldExplainBefore && !canExplain()) {
+            AppPermissions.openSettings(context, AppPermission.NOTIFICATIONS)
+        }
+    }
+
+    StepLayout(
+        stringResource(R.string.welcome_permissions),
+        stringResource(if (missing.isEmpty()) R.string.welcome_permissions_done else R.string.welcome_permissions_text)
+    ) {
+        missing.forEachIndexed { index, permission ->
+            val (title, description) = permissionText(permission)
+            ActionRow(
+                stringResource(title),
+                {
+                    if (permission == AppPermission.NOTIFICATIONS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        couldExplainBefore = canExplain()
+                        notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        AppPermissions.openSettings(context, permission)
+                    }
+                },
+                if (index == 0) Modifier.initialFocus(permission) else Modifier,
+                subtitle = stringResource(description)
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        TextAction(
+            stringResource(R.string.next), onNext,
+            if (missing.isEmpty()) Modifier.initialFocus() else Modifier, fontSize = 20
+        )
+    }
+}
+
+/** The title and the explanation for a permission. */
+fun permissionText(permission: AppPermission): Pair<Int, Int> = when (permission) {
+    AppPermission.NOTIFICATIONS -> R.string.permission_notifications_title to R.string.permission_notifications_desc
+    AppPermission.EXACT_ALARM -> R.string.permission_exact_alarm_title to R.string.permission_exact_alarm_desc
+    AppPermission.OVERLAY -> R.string.permission_dialog_title to R.string.permission_dialog_desc
+    AppPermission.FULL_SCREEN -> R.string.permission_full_screen_title to R.string.permission_full_screen_desc
+    AppPermission.WAKE_SCREEN -> R.string.permission_wake_screen_title to R.string.permission_wake_screen_desc
+}
+
+@Composable
+private fun SoundStep(onPlay: () -> Unit, onStop: () -> Unit, onDone: () -> Unit) {
+    DisposableEffect(Unit) { onDispose(onStop) }
+    StepLayout(stringResource(R.string.welcome_sound), stringResource(R.string.welcome_sound_text)) {
+        ActionRow(
+            stringResource(R.string.play_adhan), onPlay, Modifier.initialFocus(),
+            leading = { Icon(Icons.Default.PlayArrow, null) }
+        )
+        ActionRow(stringResource(R.string.stop_sound), onStop, leading = { Icon(Icons.Default.Stop, null) })
+        Spacer(Modifier.height(16.dp))
+        TextAction(stringResource(R.string.welcome_finish), onDone, fontSize = 20)
+    }
+}

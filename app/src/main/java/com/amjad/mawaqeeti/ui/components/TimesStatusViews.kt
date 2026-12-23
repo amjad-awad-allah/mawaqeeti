@@ -1,0 +1,87 @@
+package com.amjad.mawaqeeti.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.amjad.mawaqeeti.R
+import com.amjad.mawaqeeti.ui.home.HomeUiState
+import com.amjad.mawaqeeti.util.LocaleUtils
+import com.amjad.mawaqeeti.util.TimesNotice
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** When the times were last fetched, in words. Null if this was never stored. */
+@Composable
+fun lastUpdateText(lastFetchAt: Long?): String? {
+    if (lastFetchAt == null) return null
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val time = Instant.ofEpochMilli(lastFetchAt).atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("EEEE d MMMM · HH:mm", locale))
+    return stringResource(R.string.last_update, time)
+}
+
+/** Says why the times may not be right, and when they were last fetched. */
+@Composable
+fun TimesNoticeView(state: HomeUiState, modifier: Modifier = Modifier) {
+    val notice = state.notice ?: return
+    val reason = when (notice) {
+        TimesNotice.NO_DATA -> stringResource(R.string.notice_no_data)
+        TimesNotice.OTHER_CITY -> stringResource(R.string.notice_other_city, state.timesCity.orEmpty(), state.cityName)
+        TimesNotice.OLD -> stringResource(R.string.notice_old)
+        TimesNotice.OFFLINE -> stringResource(R.string.notice_offline)
+    }
+    Row(
+        modifier
+            .background(Color(0xFF4A3500), RoundedCornerShape(14.dp))
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.CloudOff, null, Modifier.size(22.dp), tint = Color(0xFFFFD166))
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(reason, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            lastUpdateText(state.lastFetchAt)?.let {
+                Text(it, color = Color(0xFFFFE3A0), fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+/** The iqama countdown, while there is one. */
+@Composable
+fun IqamaView(state: HomeUiState, modifier: Modifier = Modifier, fontSize: Int = 20) {
+    val iqama = state.iqama ?: return
+    val prayer = LocaleUtils.getPrayerDisplayName(LocalContext.current, iqama.prayerKey)
+    Text(
+        stringResource(R.string.iqama_in, prayer, minutesAndSeconds(iqama.secondsLeft)),
+        modifier, color = Accent, fontSize = fontSize.sp, fontWeight = FontWeight.Bold
+    )
+}
+
+@Composable
+fun RamadanView(state: HomeUiState, modifier: Modifier = Modifier, fontSize: Int = 18) {
+    val times = state.ramadan ?: return
+    Text(
+        stringResource(R.string.ramadan_times, times.imsak, times.iftar),
+        modifier, color = Color(0xFFFFE3A0), fontSize = fontSize.sp, fontWeight = FontWeight.Bold
+    )
+}
+
+fun minutesAndSeconds(seconds: Long): String =
+    String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)

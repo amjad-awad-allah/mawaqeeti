@@ -2,6 +2,7 @@ package com.amjad.mawaqeeti.util
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.LocaleList
 import java.util.Locale
 
@@ -16,7 +17,7 @@ object LocaleUtils {
         val locale = Locale(languageCode)
         Locale.setDefault(locale)
 
-        val config = context.resources.configuration
+        val config = Configuration(context.resources.configuration)
         config.setLocale(locale)
         config.setLayoutDirection(locale)
 
