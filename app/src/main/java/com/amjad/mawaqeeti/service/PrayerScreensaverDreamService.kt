@@ -19,13 +19,14 @@ import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.data.repository.PrayerRepository
 import com.amjad.mawaqeeti.ui.screensaver.PrayerScreensaver
 import com.amjad.mawaqeeti.ui.screensaver.screensaverState
+import com.amjad.mawaqeeti.util.NetworkStatus
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * System screensaver that shows the clock and today's prayer times.
+ * System screensaver that shows the same as the display mode: clock, prayer times and adhkar.
  *
  * The content is drawn inside the dream window itself. Launching an Activity from
  * here would end the dream immediately, and newer Android versions may block it.
@@ -37,6 +38,7 @@ class PrayerScreensaverDreamService : DreamService(), LifecycleOwner, SavedState
 
     @Inject lateinit var dataStore: DataStoreManager
     @Inject lateinit var repository: PrayerRepository
+    @Inject lateinit var network: NetworkStatus
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateController = SavedStateRegistryController.create(this)
@@ -59,7 +61,7 @@ class PrayerScreensaverDreamService : DreamService(), LifecycleOwner, SavedState
         window.decorView.setViewTreeLifecycleOwner(this)
         window.decorView.setViewTreeSavedStateRegistryOwner(this)
 
-        val stateFlow = dataStore.screensaverState
+        val stateFlow = screensaverState(dataStore, network)
         setContentView(ComposeView(this).apply {
             setContent {
                 val state by stateFlow.collectAsState(initial = null)

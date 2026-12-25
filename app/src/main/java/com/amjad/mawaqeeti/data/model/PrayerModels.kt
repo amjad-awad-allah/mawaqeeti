@@ -1,7 +1,7 @@
 package com.amjad.mawaqeeti.data.model
 
 /** The part of the Aladhan API's answer that the app uses. */
-data class AladhanResponse(val data: PrayerData)
+data class AladhanResponse(val data: List<PrayerData>)
 
 data class PrayerData(val timings: Timings)
 
@@ -16,6 +16,15 @@ data class Timings(
     val Sunrise: String? = null,
     val Imsak: String? = null,
     val Sunset: String? = null
+)
+
+/** The times of one day. The names are also the ones in the stored JSON. */
+data class StoredDay(
+    /** yyyy-MM-dd. */
+    val date: String,
+    val timings: Timings,
+    /** The difference between the city and UTC on this day, for example "+02:00". */
+    val utcOffset: String?
 )
 
 /** The names of the prayers in the code and in the settings. LocaleUtils.getPrayerDisplayName() translates them. */

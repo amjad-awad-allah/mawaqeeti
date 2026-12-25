@@ -21,8 +21,8 @@ Adhan TV (أذان التلفاز) delivers precise daily prayer times, a remind
 | 🧮 **Calculation Methods** | 23 methods, picked automatically by country or chosen by hand |
 | 🔎 **Offline City Search** | About 69,000 cities, searchable by English name, and by Arabic name for many of them, with an on-screen letter keyboard |
 | 🧭 **Location Detection** | Optional. The permission, for the approximate location only, is requested when you use it |
-| 🌅 **Sunrise & Adjustments** | Sunrise on the home screen, plus a manual minute adjustment for each prayer |
-| 📶 **Honest Status** | A notice with the last update time when you are offline or the times are not for today, and a warning when the TV's time zone is not the one of your city or the sun does not rise or set there |
+| 🌅 **Sunrise & Adjustments** | Sunrise on the home screen, in the display mode and in the screensaver, plus a manual minute adjustment for each prayer |
+| 📶 **Honest Status** | A notice when there is no internet, also when only the router is on. It says what that means for the times (right until which day, from an earlier day, a week old, the clocks have changed, still for the previous city or method) and when they were last updated. Also a warning when the TV's date is wrong, and when the TV's time zone is not the one of your city or the sun does not rise or set there |
 
 ### 🔔 Adhan & Reminders
 
@@ -33,7 +33,7 @@ Adhan TV (أذان التلفاز) delivers precise daily prayer times, a remind
 | 🎙️ **Sound per Prayer** | Full Adhan, short tone, silent, or your own recording from the device or a USB stick |
 | ⏳ **Iqama Countdown** | Set the minutes for each prayer; shown on the home and Adhan screens |
 | 🌙 **Ramadan Mode** | Imsak and iftar times, shown automatically in Ramadan, always, or never |
-| 📿 **Adhkar** | A silent card on the home screen and in the display mode with adhkar for the time of day: between adhan and iqama, morning, evening and general; each kind can be turned off |
+| 📿 **Adhkar** | A silent card on the home screen, in the display mode and in the screensaver with adhkar for the time of day: between adhan and iqama, morning, evening and general; each kind can be turned off |
 | 🕋 **Friday Reminder** | A special reminder one hour before the Friday prayer |
 | 🔁 **Self-Renewing Alarms** | Rescheduled after a reboot, an app update, or a clock or time zone change |
 
@@ -42,7 +42,7 @@ Adhan TV (أذان التلفاز) delivers precise daily prayer times, a remind
 | Feature | Description |
 |---|---|
 | 🖥️ **Display Mode** | Always-on clock, Gregorian and Hijri dates, next-prayer countdown and prayer times, with Lava Lamp, time-of-day and dark backgrounds, shifting slightly every minute to help prevent burn-in |
-| 💤 **TV Screensaver** | The clock and prayer times while the TV is idle, shifting slightly every minute to help prevent burn-in |
+| 💤 **TV Screensaver** | The same picture as the display mode while the TV is idle, with the background you chose there; darker, and moving further every minute to help prevent burn-in |
 | ⏱️ **Opens by Itself** | Optional. The display mode opens after 5, 10 or 30 minutes without the remote, while the app is open |
 | 🌊 **Aurora UI** | Dynamic Lava Lamp background, drawn lighter on low-memory devices, or a still one if you prefer |
 | 🎮 **Remote Friendly** | The selected button is clearly highlighted when using the remote |
@@ -121,7 +121,7 @@ Open **Settings → Language & Display → TV Screensaver** and choose Adhan TV 
 
 The app shows its privacy policy on first launch and continues only once you accept it. You can read it again under **Settings → More**. There are no accounts, ads or usage statistics.
 
-Prayer times are fetched from the internet and stored. When there is no connection, the app keeps using the last stored times and tells you when they were last updated.
+Prayer times are fetched from the internet and stored. When there is no connection, the app keeps using the last stored times, and tells you when they were last updated and how far off they may be. The times of the next 30 days are stored and renewed every day, so they stay right during an outage. A new city or method needs internet.
 
 - **Prayer times:** [Aladhan API](https://aladhan.com/prayer-times-api)
 - **Location from the internet:** [ipwho.is](https://ipwho.is/), only when you ask for your location and the TV does not know it

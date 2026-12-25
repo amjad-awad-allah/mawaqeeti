@@ -24,6 +24,7 @@ import com.amjad.mawaqeeti.ui.theme.Accent
 import com.amjad.mawaqeeti.util.LocaleUtils
 import com.amjad.mawaqeeti.util.TimesNotice
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -38,33 +39,53 @@ fun lastUpdateText(lastFetchAt: Long?): String? {
     return stringResource(R.string.last_update, time)
 }
 
-/** Says why the times may not be right, and when they were last fetched. */
+@Composable
+private fun dayText(day: LocalDate): String =
+    day.format(DateTimeFormatter.ofPattern("d MMMM", LocalConfiguration.current.locales[0] ?: Locale.getDefault()))
+
+/** Says whether the internet is missing, what that means for the times, and when they were last fetched. */
 @Composable
 fun TimesNoticeView(state: HomeUiState, modifier: Modifier = Modifier) {
     val notice = state.notice ?: return
-    val reason = when (notice) {
+    val meaning = when (notice) {
         TimesNotice.NO_DATA -> stringResource(R.string.notice_no_data)
+        TimesNotice.WRONG_CLOCK -> stringResource(R.string.notice_wrong_clock)
         TimesNotice.OTHER_CITY -> stringResource(R.string.notice_other_city, state.timesCity.orEmpty(), state.cityName)
+        TimesNotice.OTHER_CHOICE -> stringResource(R.string.notice_other_choice)
+        TimesNotice.CLOCKS_CHANGED -> stringResource(R.string.notice_clocks_changed)
+        TimesNotice.VERY_OLD -> stringResource(R.string.notice_very_old)
         TimesNotice.OLD -> stringResource(R.string.notice_old)
         TimesNotice.TIME_ZONE -> stringResource(R.string.notice_time_zone, state.cityName)
         TimesNotice.NO_SUNRISE -> stringResource(R.string.notice_no_sunrise, state.cityName)
-        TimesNotice.OFFLINE -> stringResource(R.string.notice_offline)
+        TimesNotice.OFFLINE -> state.rightUntil?.let { stringResource(R.string.notice_offline_until, dayText(it)) }
+            ?: stringResource(R.string.notice_offline)
     }
-    // These two have nothing to do with the internet
+    // The internet does not help with these two
     val isFetched = notice == TimesNotice.TIME_ZONE || notice == TimesNotice.NO_SUNRISE
+    val title = when {
+        isFetched -> null
+        state.online -> stringResource(R.string.notice_title_not_updated)
+        else -> stringResource(R.string.notice_title_offline)
+    }
     Row(
         modifier
             .background(Color(0xFF4A3500), RoundedCornerShape(14.dp))
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(if (isFetched) Icons.Default.Warning else Icons.Default.CloudOff, null, Modifier.size(22.dp), tint = Color(0xFFFFD166))
+        Icon(
+            if (title == null || state.online) Icons.Default.Warning else Icons.Default.CloudOff,
+            null, Modifier.size(22.dp), tint = Color(0xFFFFD166)
+        )
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(reason, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            if (!isFetched) lastUpdateText(state.lastFetchAt)?.let {
-                Text(it, color = Color(0xFFFFE3A0), fontSize = 13.sp)
+            if (title != null) {
+                Text(
+                    listOfNotNull(title, lastUpdateText(state.lastFetchAt)).joinToString(" · "),
+                    color = Color(0xFFFFE3A0), fontSize = 13.sp, lineHeight = 17.sp
+                )
             }
+            Text(meaning, color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

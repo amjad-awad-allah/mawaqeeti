@@ -52,6 +52,32 @@ class StoredTimesTest {
         assertEquals("05:11", stored.copy(nextDayFajr = null).on(day.plusDays(1))!!.prayers.first().time)
     }
 
+    /** The clocks go forward in Berlin on 28 March 2027. */
+    @Test
+    fun theStoredDaysAreUsedOneByOneAndThenTheLastOne() {
+        fun day(date: String, fajr: String, dhuhr: String, offset: String) =
+            StoredDay(date, Timings(fajr, dhuhr, "16:00", "18:50", "20:30"), offset)
+        val month = StoredTimes(
+            Timings("04:30", "12:37", "16:00", "18:48", "20:28"), "04:28", "2027-03-26", utcOffset = "+01:00",
+            offsets = mapOf("Fajr" to 1),
+            laterDays = listOf(day("2027-03-27", "04:28", "12:36", "+01:00"), day("2027-03-28", "05:25", "13:36", "+02:00"))
+        )
+        fun fajrDhuhrNext(date: String) = month.on(LocalDate.parse(date))!!.let {
+            listOf(it.prayers[0].time, it.prayers[1].time, it.tomorrowFajr)
+        }
+        assertEquals(listOf("04:31", "12:37", "04:29"), fajrDhuhrNext("2027-03-26"))
+        assertEquals(listOf("04:29", "12:36", "05:26"), fajrDhuhrNext("2027-03-27"))
+        assertEquals(listOf("05:26", "13:36", null), fajrDhuhrNext("2027-03-28"))
+        assertEquals(listOf("05:26", "13:36", null), fajrDhuhrNext("2027-04-20"))
+        assertEquals("04:29", fajrDhuhrNext("2015-01-01")[0]) // the TV lost its date
+
+        assertEquals("2027-03-28", month.lastDate)
+        assertEquals("2027-03-26", month.copy(laterDays = emptyList()).lastDate)
+        val shifted = month.asOf(LocalDate.parse("2027-03-28"))
+        assertEquals("+02:00", shifted.utcOffset)
+        assertEquals("2027-03-28", shifted.date)
+    }
+
     @Test
     fun nothingStoredMeansNoTimes() = assertNull(StoredTimes(date = "2027-04-01").on(day))
 }

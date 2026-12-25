@@ -3,6 +3,7 @@ package com.amjad.mawaqeeti.data.repository
 import android.util.Log
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.data.local.SavedLocation
+import com.amjad.mawaqeeti.data.model.StoredDay
 import com.amjad.mawaqeeti.data.model.Timings
 import com.amjad.mawaqeeti.data.remote.AladhanApi
 import kotlinx.coroutines.CancellationException
@@ -36,7 +37,7 @@ class PrayerRepository @Inject constructor(
         val todayStr = today.toString()
         val location = dataStore.location.first()
         val method   = dataStore.effectiveMethod.first()
-        val source   = "${location.city}|${location.country}|${location.latitude}|${location.longitude}|$method|$ANSWER_VERSION"
+        val source   = "${location.timesSource(method)}|$ANSWER_VERSION"
 
         if (dataStore.lastUpdateDate.first() == todayStr && dataStore.timesSource.first() == source) {
             return true // Already fresh, skip
@@ -44,11 +45,9 @@ class PrayerRepository @Inject constructor(
 
         repeat(MAX_ATTEMPTS) { attempt ->
             try {
-                val timings = fetch(today, location, method)
-                val tomorrow = fetch(today.plusDays(1), location, method)
-                dataStore.savePrayerTimes(
-                    timings.withoutDate(), clockTime(tomorrow.Fajr), todayStr, source, location.city, utcOffset(timings.Dhuhr)
-                )
+                val days = fetch(today, location, method)
+                check(days.firstOrNull()?.date == todayStr) { "The answer does not start today" }
+                dataStore.savePrayerTimes(days, source, location.city)
                 return true
             } catch (e: CancellationException) {
                 throw e
@@ -61,14 +60,18 @@ class PrayerRepository @Inject constructor(
     }
 
     /** By coordinates, which are exact. Places saved by older versions only have a name. */
-    private suspend fun fetch(date: LocalDate, location: SavedLocation, method: Int): Timings {
-        val day = date.format(dateFormatter)
+    private suspend fun fetch(today: LocalDate, location: SavedLocation, method: Int): List<StoredDay> {
+        val from = today.format(dateFormatter)
+        val to = today.plusDays(DAYS_AHEAD).format(dateFormatter)
         val response = if (location.latitude != null && location.longitude != null) {
-            api.getTimingsByLocation(day, location.latitude, location.longitude, method)
+            api.getTimingsByLocation(from, to, location.latitude, location.longitude, method)
         } else {
-            api.getTimings(day, location.city, location.country, method)
+            api.getTimings(from, to, location.city, location.country, method)
         }
-        return response.data.timings
+        return response.data.map {
+            // Isha can be after midnight, but Dhuhr is always on the day itself
+            StoredDay(it.timings.Dhuhr.substringBefore('T'), it.timings.withoutDate(), utcOffset(it.timings.Dhuhr))
+        }
     }
 
     private companion object {
@@ -76,7 +79,10 @@ class PrayerRepository @Inject constructor(
         const val FIRST_PAUSE_MS = 2_000L
 
         /** Raise it when more of the answer is stored, so that an update of the app fetches the times again. */
-        const val ANSWER_VERSION = 2
+        const val ANSWER_VERSION = 3
+
+        /** How long the app has the right times without internet. They are fetched again every day. */
+        const val DAYS_AHEAD = 30L
 
         /** "05:11" from "2027-04-01T05:11:00+02:00". */
         fun clockTime(time: String) = time.substringAfter('T').take(5)

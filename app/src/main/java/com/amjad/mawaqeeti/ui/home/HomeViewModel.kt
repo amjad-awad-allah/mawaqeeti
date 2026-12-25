@@ -25,6 +25,7 @@ import com.amjad.mawaqeeti.util.TimesStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -69,15 +70,7 @@ class HomeViewModel @Inject constructor(
 
     private fun observeFacts() {
         viewModelScope.launch {
-            combine(
-                dataStore.storedTimes,
-                combine(dataStore.location, dataStore.languageCode, dataStore.lavaPerformanceMode, ::Triple),
-                network.online,
-                dataStore.ramadanMode,
-                combine(dataStore.iqamaMinutes, dataStore.adhkar, ::Pair)
-            ) { times, (location, language, lavaMode), online, ramadanMode, (iqamaMinutes, adhkar) ->
-                HomeFacts(times, location, language, lavaMode, online, ramadanMode, iqamaMinutes, adhkar)
-            }.collect {
+            homeFacts(dataStore, network).collect {
                 val cameOnline = it.online && facts?.online == false
                 facts = it
                 updateState()
@@ -120,10 +113,22 @@ class HomeViewModel @Inject constructor(
     }
 }
 
-/** Everything the home screen is worked out from. */
+/** Everything the home screen, the display mode and the screensaver are worked out from. */
+fun homeFacts(dataStore: DataStoreManager, network: NetworkStatus): Flow<HomeFacts> = combine(
+    dataStore.storedTimes,
+    combine(dataStore.location, dataStore.effectiveMethod, ::Pair),
+    combine(dataStore.languageCode, dataStore.lavaPerformanceMode, dataStore.ramadanMode, ::Triple),
+    network.online,
+    combine(dataStore.iqamaMinutes, dataStore.adhkar, ::Pair)
+) { times, (location, method), (language, lavaMode, ramadanMode), online, (iqamaMinutes, adhkar) ->
+    HomeFacts(times, location, method, language, lavaMode, online, ramadanMode, iqamaMinutes, adhkar)
+}
+
 data class HomeFacts(
-    val times: StoredTimes,
+    val storedTimes: StoredTimes,
     val location: SavedLocation,
+    /** The calculation method to ask the API for. */
+    val method: Int,
     val language: String,
     val lavaMode: String,
     val online: Boolean,
@@ -133,11 +138,15 @@ data class HomeFacts(
 ) {
     fun stateAt(now: LocalDateTime): HomeUiState {
         val today = now.toLocalDate()
+        val times = storedTimes.asOf(today)
         val prayers = times.on(today)?.prayers.orEmpty()
         val next = PrayerCalculator.nextPrayer(times, now)
-        val notice = TimesStatus.notice(times, today, location.city, online)
+        val notice = TimesStatus.notice(times, today, location, method, online)
         // Without internet, and until the times of a new day are fetched, they are still close enough
-        val isRightTime = notice == null || notice == TimesNotice.OFFLINE || notice == TimesNotice.OLD
+        val isRightTime = when (notice) {
+            null, TimesNotice.OFFLINE, TimesNotice.OLD, TimesNotice.VERY_OLD, TimesNotice.CLOCKS_CHANGED -> true
+            else -> false
+        }
         return HomeUiState(
             prayers = PrayerCalculator.withNext(prayers, next),
             nextPrayer = next,
@@ -145,8 +154,10 @@ data class HomeFacts(
             lavaMode = lavaMode,
             cityName = location.cityName(language),
             notice = notice,
+            online = online,
             timesCity = times.city,
             lastFetchAt = times.fetchedAt,
+            rightUntil = times.lastDate?.let(LocalDate::parse)?.takeIf { it > today },
             sunrise = times.timings?.Sunrise,
             ramadan = times.timings
                 ?.takeIf { Ramadan.isActive(ramadanMode, today) }
@@ -168,8 +179,11 @@ data class HomeUiState(
     val lavaMode: String = "BATTERY_SAVER",
     val cityName: String = "",
     val notice: TimesNotice? = null,
+    val online: Boolean = true,
     val timesCity: String? = null,
     val lastFetchAt: Long? = null,
+    /** The last day whose times are stored. Null if there is none after today. */
+    val rightUntil: LocalDate? = null,
     val sunrise: String? = null,
     /** Only set while the Ramadan times should show. */
     val ramadan: RamadanTimes? = null,

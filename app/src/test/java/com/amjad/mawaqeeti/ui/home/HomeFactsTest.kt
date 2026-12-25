@@ -2,6 +2,7 @@ package com.amjad.mawaqeeti.ui.home
 
 import com.amjad.mawaqeeti.data.local.SavedLocation
 import com.amjad.mawaqeeti.data.model.DhikrKind
+import com.amjad.mawaqeeti.data.model.StoredDay
 import com.amjad.mawaqeeti.data.model.StoredTimes
 import com.amjad.mawaqeeti.data.model.Timings
 import com.amjad.mawaqeeti.util.Iqama
@@ -10,19 +11,22 @@ import com.amjad.mawaqeeti.util.RamadanMode
 import com.amjad.mawaqeeti.util.RamadanTimes
 import com.amjad.mawaqeeti.util.TimesNotice
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** What the home screen shows, second by second. */
 class HomeFactsTest {
 
     private val facts = HomeFacts(
-        times = StoredTimes(
+        storedTimes = StoredTimes(
             Timings("06:10", "12:30", "14:20", "16:30", "18:20", Sunrise = "08:00", Imsak = "06:00"),
             nextDayFajr = "06:11", date = "2026-12-31", city = "Gaza", fetchedAt = 99L, offsets = mapOf("Asr" to 1)
         ),
         location = SavedLocation("Gaza", "غزة", "Palestine", "PS", 31.5, 34.4),
+        method = 3,
         language = "ar",
         lavaMode = "FULL",
         online = true,
@@ -70,10 +74,32 @@ class HomeFactsTest {
     @Test
     fun afterMidnightTheScreenMovesOnWithoutNewTimes() {
         assertEquals("00:00:01", facts.at("2027-01-01T06:10:59").timeLeft)
-        val state = facts.at("2027-01-01T00:00:00")
+        val state = facts.copy(online = false).at("2027-01-01T00:00:00")
+        assertFalse(state.online)
         assertEquals("06:11", state.prayers.first().time)
         assertEquals("06:11:00", state.timeLeft)
         assertEquals(TimesNotice.OLD, state.notice)
+    }
+
+    /** Everything on the screen has to move on to the stored day, not only the prayers. */
+    @Test
+    fun withoutInternetTheStoredDaysGoOn() {
+        val later = listOf(
+            StoredDay("2027-01-01", Timings("06:11", "12:31", "14:21", "16:31", "18:21", Sunrise = "08:01", Imsak = "06:01"), "+02:00"),
+            StoredDay("2027-01-02", Timings("06:12", "12:32", "14:22", "16:32", "18:22", Sunrise = "08:02", Imsak = "06:02"), "+02:00")
+        )
+        val offline = facts.copy(
+            storedTimes = facts.storedTimes.copy(laterDays = later), online = false, ramadanMode = RamadanMode.ON
+        )
+        assertEquals(LocalDate.of(2027, 1, 2), offline.at("2026-12-31T12:00").rightUntil)
+        val state = offline.at("2027-01-01T18:21:00")
+        assertEquals(listOf("06:12", "12:31", "14:22", "16:31", "18:21"), state.prayers.map { it.time })
+        assertEquals("11:51:00", state.timeLeft)
+        assertEquals("08:01", state.sunrise)
+        assertEquals(RamadanTimes("06:01", "16:31"), state.ramadan)
+        assertEquals(LocalDate.of(2027, 1, 2), state.rightUntil)
+        assertNull(offline.at("2027-01-02T12:00").rightUntil)
+        assertEquals("08:02", offline.at("2027-01-05T12:00").sunrise)
     }
 
     @Test
@@ -93,7 +119,7 @@ class HomeFactsTest {
 
     @Test
     fun beforeTheFirstFetchTheScreenSaysSo() {
-        val state = facts.copy(times = StoredTimes()).at("2026-12-31T12:00")
+        val state = facts.copy(storedTimes = StoredTimes()).at("2026-12-31T12:00")
         assertEquals(TimesNotice.NO_DATA, state.notice)
         assertNull(state.nextPrayer)
         assertEquals("", state.timeLeft)
@@ -110,9 +136,11 @@ class HomeFactsTest {
         assertEquals(DhikrKind.AFTER_ADHAN, facts.kind("2026-12-31T12:30"))
         assertEquals(DhikrKind.MORNING, facts.copy(online = false).kind("2026-12-31T07:00"))
         assertEquals(DhikrKind.MORNING, facts.kind("2027-01-01T07:00")) // yesterday's times
+        assertEquals(DhikrKind.MORNING, facts.kind("2027-01-20T07:00"))
+        assertEquals(DhikrKind.GENERAL, facts.kind("2015-01-01T07:00")) // the TV lost its date
         val moved = facts.copy(location = facts.location.copy(city = "Essen"))
         assertEquals(DhikrKind.GENERAL, moved.kind("2026-12-31T07:00"))
-        assertEquals(DhikrKind.GENERAL, facts.copy(times = StoredTimes()).kind("2026-12-31T07:00"))
+        assertEquals(DhikrKind.GENERAL, facts.copy(storedTimes = StoredTimes()).kind("2026-12-31T07:00"))
         assertNull(facts.copy(adhkar = emptySet()).at("2026-12-31T07:00").dhikr)
     }
 }

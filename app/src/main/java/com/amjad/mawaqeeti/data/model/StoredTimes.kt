@@ -15,17 +15,39 @@ data class StoredTimes(
     val fetchedAt: Long? = null,
     /** The difference between the city and UTC on [date], for example "+02:00". */
     val utcOffset: String? = null,
+    /** The place and method they were fetched for, see SavedLocation.timesSource. Null before the first fetch. */
+    val source: String? = null,
     /** The user's adjustments in minutes, by prayer key. */
-    val offsets: Map<String, Int> = emptyMap()
+    val offsets: Map<String, Int> = emptyMap(),
+    /** The days after [date], in order, for when the internet is gone. */
+    val laterDays: List<StoredDay> = emptyList()
 ) {
+    /** The last day whose times are stored. */
+    val lastDate: String? get() = laterDays.lastOrNull()?.date ?: date
+
+    /** These times as if they had been fetched [today], or for the last stored day before it. */
+    fun asOf(today: LocalDate): StoredTimes {
+        // These dates sort like the days
+        val index = laterDays.indexOfLast { it.date <= today.toString() }
+        if (index < 0) return this
+        val day = laterDays[index]
+        val following = laterDays.drop(index + 1)
+        return copy(
+            timings = day.timings, nextDayFajr = following.firstOrNull()?.timings?.Fajr,
+            date = day.date, utcOffset = day.utcOffset, laterDays = following
+        )
+    }
+
     /**
      * The best known times for [today], or null if there are none.
      *
-     * Until today's times are fetched, the stored ones are from an earlier day, and the "next day"
+     * If today is not stored, they are from an earlier day, and a "next day"
      * Fajr stored with them is the one closest to today's. Yesterday's Fajr can be minutes off, or
      * an hour when the clocks change.
      */
-    fun on(today: LocalDate): DayTimes? {
+    fun on(today: LocalDate): DayTimes? = asOf(today).nearest(today)
+
+    private fun nearest(today: LocalDate): DayTimes? {
         if (timings == null) return null
         fun adjusted(prayer: String, time: String) = PrayerTime(prayer, applyOffsets(time, offsets[prayer] ?: 0))
 

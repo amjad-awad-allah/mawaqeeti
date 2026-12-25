@@ -75,7 +75,6 @@
     <string name="screensaver_section">TV Screensaver</string>
     <string name="screensaver_desc">Shows the clock and the prayer times when the TV is idle, also after other apps. Open the TV\'s screensaver settings and choose Adhan TV. If it is not in the list, this TV does not allow it: use the display mode below.</string>
     <string name="screensaver_open_settings">Open Screensaver Settings</string>
-    <string name="screensaver_no_times">Prayer times are not available yet. Check the internet connection.</string>
 
     <!-- Permission requests when the app opens -->
     <string name="permission_notifications_title">Notification Permission</string>
@@ -106,10 +105,17 @@
     <string name="no_times">No prayer times yet</string>
     <string name="sunrise">Sunrise</string>
     <string name="last_update">Last update: %1$s</string>
-    <string name="notice_offline">No internet connection</string>
-    <string name="notice_old">These times are not for today and may be some minutes off</string>
-    <string name="notice_other_city">Still showing %1$s. The times for %2$s need internet.</string>
-    <string name="notice_no_data">Connect to the internet once to get the prayer times</string>
+    <string name="notice_title_offline">No internet connection</string>
+    <string name="notice_title_not_updated">Times not updated yet</string>
+    <string name="notice_very_old">These times are a week old or more and may be clearly wrong. Follow your nearest mosque.</string>
+    <string name="notice_clocks_changed">The clocks have changed since the last update, so the times may be an hour off.</string>
+    <string name="notice_other_choice">The times and the adhan still follow your previous choice. The new one needs internet.</string>
+    <string name="notice_wrong_clock">The date on the TV is wrong, so the times and the adhan are not reliable. Connect to the internet or set the date.</string>
+    <string name="notice_offline_until">The stored times are right until %1$s. After that, or for another city, internet is needed.</string>
+    <string name="notice_offline">Today\'s times are right. Without internet, the next days may be some minutes off.</string>
+    <string name="notice_old">These times are from an earlier day and may be some minutes off.</string>
+    <string name="notice_other_city">The times and the adhan are still for %1$s. %2$s needs internet.</string>
+    <string name="notice_no_data">No times are stored, so there is no adhan until you connect to the internet once.</string>
     <string name="notice_time_zone">The TV\'s time zone differs from %1$s. If its clock is wrong, so is the Adhan. Set the time zone in the TV\'s settings.</string>
     <string name="notice_no_sunrise">The sun does not rise or set in %1$s these days, so these times are not exact. Follow the nearest mosque.</string>
     <string name="iqama_in">Iqama for %1$s in %2$s</string>

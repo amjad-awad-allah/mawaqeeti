@@ -1,5 +1,6 @@
 package com.amjad.mawaqeeti.util
 
+import com.amjad.mawaqeeti.data.local.SavedLocation
 import com.amjad.mawaqeeti.data.model.PrayerTime
 import com.amjad.mawaqeeti.data.model.StoredTimes
 import com.amjad.mawaqeeti.data.model.Timings
@@ -61,25 +62,64 @@ object Ramadan {
     }
 }
 
-/** Why the shown times may not be right. */
-enum class TimesNotice { NO_DATA, OTHER_CITY, OLD, TIME_ZONE, NO_SUNRISE, OFFLINE }
+/** Why the shown times may not be right, or will not be for long. */
+enum class TimesNotice {
+    NO_DATA,
+    /** The TV's clock is behind the day of the times. Without power and internet some TVs lose the date. */
+    WRONG_CLOCK,
+    OTHER_CITY,
+    /** For another calculation method, or another city of the same name. */
+    OTHER_CHOICE,
+    /** From an earlier day, and the clocks have changed since. */
+    CLOCKS_CHANGED,
+    VERY_OLD,
+    OLD,
+    TIME_ZONE,
+    NO_SUNRISE,
+    /** The times are right for as long as they are stored. */
+    OFFLINE
+}
 
 object TimesStatus {
-    /** @param selectedCity the city the user wants, which can differ from the one the times are for. */
+    /** From here on the times can be off by a quarter of an hour. */
+    private const val VERY_OLD_DAYS = 7L
+
+    /** @param selected the place the user wants, which can differ from the one the times are for. */
     fun notice(
-        times: StoredTimes,
+        stored: StoredTimes,
         today: LocalDate,
-        selectedCity: String,
+        selected: SavedLocation,
+        method: Int,
         online: Boolean,
         tvZone: ZoneId = ZoneId.systemDefault()
-    ): TimesNotice? = when {
-        times.timings == null -> TimesNotice.NO_DATA
-        times.city != null && times.city != selectedCity -> TimesNotice.OTHER_CITY
-        times.date != today.toString() -> TimesNotice.OLD
-        isOtherTimeZone(times, today, tvZone) -> TimesNotice.TIME_ZONE
-        hasNoSunrise(times) -> TimesNotice.NO_SUNRISE
-        !online -> TimesNotice.OFFLINE
-        else -> null
+    ): TimesNotice? {
+        val times = stored.asOf(today)
+        return when {
+            times.timings == null -> TimesNotice.NO_DATA
+            // One day can be a trip to the west
+            times.date != null && LocalDate.parse(times.date) > today.plusDays(1) -> TimesNotice.WRONG_CLOCK
+            times.city != null && times.city != selected.city -> TimesNotice.OTHER_CITY
+            isOtherChoice(times, selected.timesSource(method)) -> TimesNotice.OTHER_CHOICE
+            times.date != today.toString() -> oldNotice(times.date?.let(LocalDate::parse), today, tvZone)
+            isOtherTimeZone(times, today, tvZone) -> TimesNotice.TIME_ZONE
+            hasNoSunrise(times) -> TimesNotice.NO_SUNRISE
+            !online -> TimesNotice.OFFLINE
+            else -> null
+        }
+    }
+
+    /** The stored source ends with a version, which is of no interest here. */
+    private fun isOtherChoice(times: StoredTimes, wanted: String): Boolean =
+        times.source != null && times.source != wanted && !times.source.startsWith("$wanted|")
+
+    private fun oldNotice(date: LocalDate?, today: LocalDate, tvZone: ZoneId): TimesNotice {
+        fun offsetOn(day: LocalDate) = day.atTime(12, 0).atZone(tvZone).offset
+        return when {
+            date == null -> TimesNotice.OLD
+            offsetOn(date) != offsetOn(today) -> TimesNotice.CLOCKS_CHANGED
+            date <= today.minusDays(VERY_OLD_DAYS) -> TimesNotice.VERY_OLD
+            else -> TimesNotice.OLD
+        }
     }
 
     /** At noon, because on the day the clocks change the difference to UTC is another one before that. */

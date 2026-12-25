@@ -146,8 +146,8 @@ private fun TvPrayerItem(prayer: PrayerTime, isNext: Boolean, modifier: Modifier
 
 /** Not a prayer, so it is smaller and never counts as the next one. */
 @Composable
-fun SunriseRow(time: String) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+fun SunriseRow(time: String, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
         Text(stringResource(R.string.sunrise), Modifier.weight(1f), color = Color(0xFFFFE3A0), fontSize = 16.sp)
         Text(time, color = Color(0xFFFFE3A0), fontSize = 16.sp)
     }

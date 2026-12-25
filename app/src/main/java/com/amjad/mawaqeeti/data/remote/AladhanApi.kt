@@ -5,10 +5,12 @@ import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+/** Both give one entry for every day, the first and the last included. The dates are dd-MM-yyyy. */
 interface AladhanApi {
-    @GET("timingsByCity/{date}")
+    @GET("calendarByCity/from/{from}/to/{to}")
     suspend fun getTimings(
-        @Path("date") date: String,
+        @Path("from") from: String,
+        @Path("to") to: String,
         @Query("city") city: String,
         @Query("country") country: String,
         @Query("method") method: Int,
@@ -16,9 +18,10 @@ interface AladhanApi {
         @Query("iso8601") withUtcOffset: Boolean = true
     ): AladhanResponse
 
-    @GET("timings/{date}")
+    @GET("calendar/from/{from}/to/{to}")
     suspend fun getTimingsByLocation(
-        @Path("date") date: String,
+        @Path("from") from: String,
+        @Path("to") to: String,
         @Query("latitude") latitude: Double,
         @Query("longitude") longitude: Double,
         @Query("method") method: Int,

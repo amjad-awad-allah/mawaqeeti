@@ -78,7 +78,6 @@
     <string name="screensaver_section">شاشة التوقف للتلفزيون</string>
     <string name="screensaver_desc">تعرض الساعة ومواقيت الصلاة عندما يكون التلفاز خاملًا، حتى بعد استخدام تطبيقات أخرى. افتح إعدادات شاشة التوقف في التلفاز واختر أذان التلفاز. إذا لم تجده في القائمة فهذا التلفاز لا يسمح بذلك، فاستخدم شاشة العرض في الأسفل.</string>
     <string name="screensaver_open_settings">فتح إعدادات شاشة التوقف</string>
-    <string name="screensaver_no_times">مواقيت الصلاة غير متوفرة بعد. تحقق من الاتصال بالإنترنت.</string>
 
     <!-- Permission requests when the app opens -->
     <string name="permission_notifications_title">تصريح الإشعارات</string>
@@ -109,10 +108,17 @@
     <string name="no_times">لا توجد مواقيت بعد</string>
     <string name="sunrise">الشروق</string>
     <string name="last_update">آخر تحديث: %1$s</string>
-    <string name="notice_offline">لا يوجد اتصال بالإنترنت</string>
-    <string name="notice_old">هذه المواقيت ليست لليوم وقد تختلف بضع دقائق</string>
-    <string name="notice_other_city">المعروض ما زال مواقيت %1$s. مواقيت %2$s تحتاج إلى إنترنت.</string>
-    <string name="notice_no_data">اتصل بالإنترنت مرة واحدة لجلب مواقيت الصلاة</string>
+    <string name="notice_title_offline">لا يوجد اتصال بالإنترنت</string>
+    <string name="notice_title_not_updated">لم تُحدَّث المواقيت بعد</string>
+    <string name="notice_very_old">مرّ أسبوع أو أكثر على هذه المواقيت، وقد يكون الخطأ فيها كبيرًا. اتبع أذان أقرب مسجد.</string>
+    <string name="notice_clocks_changed">تغيّر التوقيت الصيفي أو الشتوي منذ آخر تحديث، فقد يصل الخطأ في المواقيت إلى ساعة.</string>
+    <string name="notice_other_choice">المواقيت والأذان ما زالا على اختيارك السابق. الاختيار الجديد يحتاج إلى إنترنت.</string>
+    <string name="notice_wrong_clock">تاريخ التلفاز غير صحيح، فلا تعتمد على المواقيت والأذان. اتصل بالإنترنت أو اضبط التاريخ.</string>
+    <string name="notice_offline_until">المواقيت المحفوظة صحيحة حتى %1$s. بعد ذلك، أو لتغيير المدينة، تحتاج إلى إنترنت.</string>
+    <string name="notice_offline">مواقيت اليوم صحيحة، لكن بدون إنترنت قد تختلف مواقيت الأيام القادمة بضع دقائق.</string>
+    <string name="notice_old">هذه مواقيت يوم سابق، وقد تختلف عن الوقت الصحيح بضع دقائق.</string>
+    <string name="notice_other_city">المواقيت والأذان ما زالا على %1$s. مواقيت %2$s تحتاج إلى إنترنت.</string>
+    <string name="notice_no_data">لا توجد مواقيت محفوظة، ولن يُرفع الأذان حتى تتصل بالإنترنت مرة واحدة.</string>
     <string name="notice_time_zone">منطقة وقت التلفاز غير منطقة %1$s. إذا كانت ساعته خاطئة فسيكون الأذان كذلك. اضبط المنطقة الزمنية من إعدادات التلفاز.</string>
     <string name="notice_no_sunrise">الشمس لا تشرق أو لا تغيب في %1$s هذه الأيام، فالمواقيت غير دقيقة. اتبع مواقيت أقرب مسجد.</string>
     <string name="iqama_in">إقامة %1$s بعد %2$s</string>

@@ -9,6 +9,7 @@ import com.amjad.mawaqeeti.data.city.City
 import com.amjad.mawaqeeti.data.model.AdhanSound
 import com.amjad.mawaqeeti.data.model.DhikrKind
 import com.amjad.mawaqeeti.data.model.PRAYER_KEYS
+import com.amjad.mawaqeeti.data.model.StoredDay
 import com.amjad.mawaqeeti.data.model.StoredTimes
 import com.amjad.mawaqeeti.data.model.Timings
 import com.amjad.mawaqeeti.util.CalculationMethods
@@ -65,6 +66,9 @@ data class SavedLocation(
 ) {
     fun cityName(languageCode: String): String =
         if (languageCode == "ar" && !cityAr.isNullOrEmpty()) cityAr else city
+
+    /** Changes with everything that the times depend on. It is stored with them. */
+    fun timesSource(method: Int): String = "$city|$country|$latitude|$longitude|$method"
 }
 
 @Singleton
@@ -82,6 +86,7 @@ class DataStoreManager @Inject constructor(
         val CALCULATION_METHOD = intPreferencesKey("calculationMethod")
         val PRAYER_TIMES_JSON = stringPreferencesKey("prayerTimesJson")
         val NEXT_DAY_FAJR_TIME = stringPreferencesKey("nextDayFajrTime")
+        val LATER_DAYS_JSON = stringPreferencesKey("laterPrayerDaysJson")
         val LAST_UPDATE_DATE = stringPreferencesKey("lastPrayerDataUpdateDate")
         val TIMES_SOURCE = stringPreferencesKey("prayerTimesSource")
         val TIMES_CITY = stringPreferencesKey("prayerTimesCity")
@@ -125,7 +130,9 @@ class DataStoreManager @Inject constructor(
             city = prefs[TIMES_CITY],
             fetchedAt = prefs[LAST_FETCH_AT],
             utcOffset = prefs[TIMES_UTC_OFFSET],
-            offsets = offsetsOf(prefs)
+            source = prefs[TIMES_SOURCE],
+            offsets = offsetsOf(prefs),
+            laterDays = prefs[LATER_DAYS_JSON]?.let { gson.fromJson(it, Array<StoredDay>::class.java).toList() }.orEmpty()
         )
     }
 
@@ -297,23 +304,24 @@ class DataStoreManager @Inject constructor(
         context.dataStore.change { it[WELCOME_DONE] = true }
     }
 
-    suspend fun savePrayerTimes(
-        timings: Timings,
-        nextFajr: String,
-        date: String,
-        source: String,
-        city: String,
-        utcOffset: String?
-    ) {
+    /** @param days in order, from today on. */
+    suspend fun savePrayerTimes(days: List<StoredDay>, source: String, city: String) {
+        val today = days.first()
+        val later = days.drop(1)
         context.dataStore.change { prefs ->
-            prefs[PRAYER_TIMES_JSON] = gson.toJson(timings)
-            prefs[NEXT_DAY_FAJR_TIME] = nextFajr
-            prefs[LAST_UPDATE_DATE] = date
+            prefs[PRAYER_TIMES_JSON] = gson.toJson(today.timings)
+            prefs.setOrRemove(NEXT_DAY_FAJR_TIME, later.firstOrNull()?.timings?.Fajr)
+            prefs[LATER_DAYS_JSON] = gson.toJson(later)
+            prefs[LAST_UPDATE_DATE] = today.date
             prefs[TIMES_SOURCE] = source
             prefs[TIMES_CITY] = city
-            if (utcOffset != null) prefs[TIMES_UTC_OFFSET] = utcOffset else prefs.remove(TIMES_UTC_OFFSET)
+            prefs.setOrRemove(TIMES_UTC_OFFSET, today.utcOffset)
             prefs[LAST_FETCH_AT] = System.currentTimeMillis()
         }
+    }
+
+    private fun MutablePreferences.setOrRemove(key: Preferences.Key<String>, value: String?) {
+        if (value != null) this[key] = value else remove(key)
     }
 
     suspend fun setLavaMode(mode: String) {

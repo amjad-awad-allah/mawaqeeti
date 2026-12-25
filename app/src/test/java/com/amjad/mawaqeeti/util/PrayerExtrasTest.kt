@@ -1,7 +1,9 @@
 package com.amjad.mawaqeeti.util
 
+import com.amjad.mawaqeeti.data.local.SavedLocation
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.PrayerTime
+import com.amjad.mawaqeeti.data.model.StoredDay
 import com.amjad.mawaqeeti.data.model.StoredTimes
 import com.amjad.mawaqeeti.data.model.Timings
 import com.amjad.mawaqeeti.notification.AlarmReceiver
@@ -70,11 +72,13 @@ class PrayerExtrasTest {
         assertEquals("05:01", Ramadan.times(timings, emptyMap()).imsak)
     }
 
+    private val gaza = SavedLocation("Gaza", null, "Palestine", "PS", 31.5, 34.4)
+
     @Test
     fun noticeSaysTheMostImportantThing() {
         val today = LocalDate.of(2026, 12, 22)
         fun notice(has: Boolean = true, date: String = "2026-12-22", city: String? = "Gaza", online: Boolean = true) =
-            TimesStatus.notice(StoredTimes(anyTimes.takeIf { has }, date = date, city = city), today, "Gaza", online)
+            TimesStatus.notice(StoredTimes(anyTimes.takeIf { has }, date = date, city = city), today, gaza, 3, online)
         assertNull(notice())
         assertNull(notice(city = null)) // stored by an older version
         assertEquals(TimesNotice.OFFLINE, notice(online = false))
@@ -83,11 +87,72 @@ class PrayerExtrasTest {
         assertEquals(TimesNotice.NO_DATA, notice(has = false, online = false))
     }
 
+    /** Without internet the times stay those of the old choice, although the name of the city is right. */
+    @Test
+    fun anotherMethodOrAnotherCityOfTheSameNameIsNamed() {
+        fun notice(source: String?, method: Int = 3) = TimesStatus.notice(
+            StoredTimes(anyTimes, date = "2026-12-22", city = "Gaza", source = source),
+            LocalDate.of(2026, 12, 22), gaza, method, online = true
+        )
+        val stored = "Gaza|Palestine|31.5|34.4|3"
+        assertEquals(stored, gaza.timesSource(3))
+        assertNull(notice("$stored|2"))
+        assertNull(notice("$stored|1")) // from before an update of the app
+        assertNull(notice(stored))
+        assertNull(notice(null))
+        assertEquals(TimesNotice.OTHER_CHOICE, notice("$stored|2", method = 5))
+        assertEquals(TimesNotice.OTHER_CHOICE, notice("${stored}1|2")) // method 31
+        assertEquals(TimesNotice.OTHER_CHOICE, notice("Gaza|USA|33.0|-80.0|3|2"))
+    }
+
+    @Test
+    fun theLongerWithoutInternetTheStrongerTheWarning() {
+        fun notice(stored: String, today: String) = TimesStatus.notice(
+            StoredTimes(anyTimes, date = stored, city = "Gaza"),
+            LocalDate.parse(today), gaza, 3, online = false, tvZone = ZoneId.of("Europe/Berlin")
+        )
+        assertEquals(TimesNotice.OLD, notice("2026-12-01", "2026-12-02"))
+        assertEquals(TimesNotice.OLD, notice("2026-12-01", "2026-12-07"))
+        assertEquals(TimesNotice.VERY_OLD, notice("2026-12-01", "2026-12-08"))
+        // The clocks change on 28 March 2027 and on 31 October 2027
+        assertEquals(TimesNotice.OLD, notice("2027-03-26", "2027-03-27"))
+        assertEquals(TimesNotice.CLOCKS_CHANGED, notice("2027-03-27", "2027-03-28"))
+        assertEquals(TimesNotice.CLOCKS_CHANGED, notice("2027-10-01", "2027-11-10"))
+    }
+
+    @Test
+    fun storedDaysNeedNoWarningUntilTheyRunOut() {
+        val stored = StoredTimes(
+            anyTimes, date = "2027-03-27", city = "Gaza", utcOffset = "+01:00",
+            laterDays = listOf(StoredDay("2027-03-28", anyTimes, "+02:00"), StoredDay("2027-03-29", anyTimes, "+02:00"))
+        )
+        fun notice(today: String, online: Boolean = false) = TimesStatus.notice(
+            stored, LocalDate.parse(today), gaza, 3, online, tvZone = ZoneId.of("Europe/Berlin")
+        )
+        assertEquals(TimesNotice.OFFLINE, notice("2027-03-27"))
+        assertEquals(TimesNotice.OFFLINE, notice("2027-03-28")) // the clocks have changed, but these times know
+        assertNull(notice("2027-03-29", online = true))
+        assertEquals(TimesNotice.OLD, notice("2027-03-30"))
+        assertEquals(TimesNotice.VERY_OLD, notice("2027-04-05"))
+        assertEquals(TimesNotice.CLOCKS_CHANGED, notice("2027-11-05"))
+    }
+
+    /** Without power and internet some TVs start with the day they were made. */
+    @Test
+    fun aClockBehindTheTimesIsNamed() {
+        fun notice(today: String) = TimesStatus.notice(
+            StoredTimes(anyTimes, date = "2026-12-22", city = "Essen"), LocalDate.parse(today), gaza, 3, online = false
+        )
+        assertEquals(TimesNotice.WRONG_CLOCK, notice("2015-01-01"))
+        assertEquals(TimesNotice.WRONG_CLOCK, notice("2026-12-20"))
+        assertEquals(TimesNotice.OTHER_CITY, notice("2026-12-21"))
+    }
+
     @Test
     fun aTvInAnotherTimeZoneIsNamed() {
         fun notice(offset: String?, zone: String, date: String = "2026-12-22", day: String = date) = TimesStatus.notice(
             StoredTimes(anyTimes, date = date, city = "Gaza", utcOffset = offset),
-            LocalDate.parse(day), "Gaza", online = false, tvZone = ZoneId.of(zone)
+            LocalDate.parse(day), gaza, 3, online = false, tvZone = ZoneId.of(zone)
         )
         assertEquals(TimesNotice.TIME_ZONE, notice("+02:00", "Europe/London"))
         assertEquals(TimesNotice.TIME_ZONE, notice("+05:45", "Asia/Kolkata"))
@@ -98,7 +163,8 @@ class PrayerExtrasTest {
         // The clocks change on this day, and noon counts
         assertEquals(TimesNotice.OFFLINE, notice("+02:00", "Europe/Berlin", date = "2027-03-28"))
         // Yesterday's difference says nothing about today
-        assertEquals(TimesNotice.OLD, notice("+01:00", "Europe/Berlin", date = "2027-03-27", day = "2027-03-28"))
+        assertEquals(TimesNotice.CLOCKS_CHANGED, notice("+01:00", "Europe/Berlin", date = "2027-03-27", day = "2027-03-28"))
+        assertEquals(TimesNotice.OLD, notice("+02:00", "Europe/London", day = "2026-12-23"))
     }
 
     /** Tromsø on 21 June and 21 December, and Oulu, where the sun sets for two hours, as the API gives them. */
@@ -106,7 +172,7 @@ class PrayerExtrasTest {
     fun aDayWithoutSunriseIsNamed() {
         fun notice(sunrise: String?, sunset: String?) = TimesStatus.notice(
             StoredTimes(anyTimes.copy(Sunrise = sunrise, Sunset = sunset), date = "2026-12-22", city = "Gaza"),
-            LocalDate.parse("2026-12-22"), "Gaza", online = true
+            LocalDate.parse("2026-12-22"), gaza, 3, online = true
         )
         assertEquals(TimesNotice.NO_SUNRISE, notice("00:46", "00:46"))
         assertEquals(TimesNotice.NO_SUNRISE, notice("11:42", "11:42"))
