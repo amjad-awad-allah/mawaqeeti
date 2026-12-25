@@ -80,9 +80,9 @@ class CityIndexTest {
 
     /** A small list, so that the order of the results is known. The biggest city comes first. */
     private fun small(vararg cities: String) = CityIndex(
-        sequenceOf("Zone/A\tZone/B") + cities.asSequence().mapIndexed { i, keys ->
+        (listOf("Zone/A\tZone/B") + cities.toList().mapIndexed { i, keys ->
             "City$i\t${if (i == 0) "مدينة" else ""}\tXX\t$i\t0\t${i % 2}\t$keys"
-        }
+        }).joinToString("\n")
     )
 
     private fun CityIndex.names(query: String, limit: Int = 8) = search(query, limit).map { it.name }
@@ -131,13 +131,15 @@ class CityIndexTest {
     fun brokenLinesAreSkipped() {
         val good = "Good\t\tXX\t1\t2\t1\tgood"
         val index = CityIndex(
-            sequenceOf("Zone/A\tZone/B", "short\tline", "Bad\t\tXX\tnorth\t2\t0\tbad", "Bad\t\tXX\t1\teast\t0\tbad", good,
-                "NoZone\t\tXX\t1\t2\t9\tnozone")
+            listOf("Zone/A\tZone/B", "short\tline", "Bad\t\tXX\tnorth\t2\t0\tbad", "Bad\t\tXX\t1\teast\t0\tbad", good,
+                "NoZone\t\tXX\t1\t2\t9\tnozone").joinToString("\n")
         )
         assertTrue(index.search("short").isEmpty() && index.search("bad").isEmpty())
         assertEquals(listOf(City("Good", "", "XX", 1.0, 2.0, "Zone/B")), index.search("good"))
         assertEquals("", index.search("nozone").single().timeZone)
-        assertNull(CityIndex(emptySequence()).nearest(0.0, 0.0))
+        assertEquals(listOf("Good", "NoZone"), index.nearest(1.0, 2.0, 5).map { it.name })
+        assertTrue(index.inTimeZone("Zone/A").isEmpty())
+        assertNull(CityIndex("").nearest(0.0, 0.0))
     }
 
     @Test
@@ -157,7 +159,7 @@ class CityIndexTest {
 
     private companion object {
         val file = File("src/main/assets/cities.tsv")
-        val index = file.bufferedReader().useLines { CityIndex(it) }
+        val index = CityIndex(file.readText())
     }
 
     @Test

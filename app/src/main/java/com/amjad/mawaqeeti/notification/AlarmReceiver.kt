@@ -35,10 +35,11 @@ class AlarmReceiver : BroadcastReceiver() {
         val prayerKey = intent.getStringExtra(EXTRA_PRAYER_KEY) ?: return
         val phase = intent.getIntExtra(EXTRA_MINUTES_BEFORE, 0)
         val scheduledTime = intent.getLongExtra(EXTRA_SCHEDULED_TIME, 0L)
-        // The alarm and WakeGuardService can both report the same adhan
+        // The alarm and WakeGuardService can both report the same adhan. In the far north several
+        // prayers can fall in the same minute, and then only one adhan rings
         if (phase == 0) {
-            if (!isFirstCall(prayerKey, scheduledTime)) return
             WakeGuardService.done(prayerKey, scheduledTime)
+            if (!isFirstAdhanAt(scheduledTime)) return
         }
         val testAdhanAt = intent.getLongExtra(EXTRA_TEST_ADHAN_AT, 0L)
 
@@ -162,13 +163,12 @@ class AlarmReceiver : BroadcastReceiver() {
         private const val MAX_ADHAN_DELAY_MINUTES = 10
         private const val MAX_IQAMA_DELAY_MINUTES = 1
 
-        private var lastAdhan: Pair<String, Long>? = null
+        private var lastAdhanAt: Long? = null
 
         @Synchronized
-        private fun isFirstCall(prayerKey: String, scheduledTime: Long): Boolean {
-            val adhan = prayerKey to scheduledTime
-            if (adhan == lastAdhan) return false
-            lastAdhan = adhan
+        private fun isFirstAdhanAt(scheduledTime: Long): Boolean {
+            if (scheduledTime == lastAdhanAt) return false
+            lastAdhanAt = scheduledTime
             return true
         }
 

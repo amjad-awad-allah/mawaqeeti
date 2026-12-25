@@ -21,6 +21,7 @@ class StoredSettingsTest {
             stringPreferencesKey("nextDayFajrTime") to "05:09",
             stringPreferencesKey("lastPrayerDataUpdateDate") to "2027-04-01",
             stringPreferencesKey("prayerTimesCity") to "Gaza",
+            stringPreferencesKey("prayerTimesUtcOffset") to "+03:00",
             longPreferencesKey("lastPrayerDataFetchAt") to 1234L,
             intPreferencesKey("fajrOffset") to 1,
             intPreferencesKey("dhuhrOffset") to 2,
@@ -31,7 +32,7 @@ class StoredSettingsTest {
         assertEquals(
             StoredTimes(
                 Timings("05:11", "13:30", "17:00", "20:00", "21:50", Sunrise = "06:40"),
-                "05:09", "2027-04-01", "Gaza", 1234L,
+                "05:09", "2027-04-01", "Gaza", 1234L, "+03:00",
                 mapOf("Fajr" to 1, "Dhuhr" to 2, "Asr" to 3, "Maghrib" to 4, "Isha" to -5)
             ),
             DataStoreManager.storedTimesOf(prefs)

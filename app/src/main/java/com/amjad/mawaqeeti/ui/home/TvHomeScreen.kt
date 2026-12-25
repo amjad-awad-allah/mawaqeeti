@@ -80,7 +80,12 @@ fun TvHomeContent(
                 color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold
             )
             if (uiState.nextPrayer != null) {
-                Text(uiState.timeLeft, color = Color.White, fontSize = 96.sp, fontWeight = FontWeight.Black, lineHeight = 108.sp)
+                // With a dhikr and a notice below it there is no room for the big one
+                val isCrowded = uiState.dhikr != null && uiState.notice != null
+                Text(
+                    uiState.timeLeft, color = Color.White, fontSize = if (isCrowded) 44.sp else 96.sp,
+                    fontWeight = FontWeight.Black, lineHeight = if (isCrowded) 48.sp else 108.sp
+                )
                 Text(
                     stringResource(R.string.time_left_to_adhan),
                     color = Color.White.copy(alpha = 0.7f), fontSize = 20.sp
@@ -90,7 +95,11 @@ fun TvHomeContent(
             IqamaView(uiState, fontSize = 24)
             RamadanView(uiState, fontSize = 20)
             Spacer(Modifier.weight(1f))
-            TimesNoticeView(uiState)
+            uiState.dhikr?.let { DhikrCard(it) }
+            if (uiState.notice != null) {
+                Spacer(Modifier.height(8.dp))
+                TimesNoticeView(uiState)
+            }
         }
 
         Column(

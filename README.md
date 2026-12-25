@@ -1,8 +1,8 @@
-# Mawaqeeti 🕌
+# Adhan TV 🕌
 
 > **A smart, modern prayer companion, designed for Android TV.**
 
-Mawaqeeti delivers precise daily prayer times, a reminder before each prayer, a full-screen Adhan experience, and a prayer times screensaver — all wrapped in a stunning glassmorphism UI.
+Adhan TV (أذان التلفاز) delivers precise daily prayer times, a reminder before each prayer, a full-screen Adhan experience, and a prayer times screensaver — all wrapped in a stunning glassmorphism UI.
 
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-brightgreen?style=for-the-badge&logo=android)
 ![Language](https://img.shields.io/badge/Language-Kotlin-blue?style=for-the-badge&logo=kotlin)
@@ -22,7 +22,7 @@ Mawaqeeti delivers precise daily prayer times, a reminder before each prayer, a 
 | 🔎 **Offline City Search** | About 69,000 cities, searchable by English name, and by Arabic name for many of them, with an on-screen letter keyboard |
 | 🧭 **Location Detection** | Optional. The permission, for the approximate location only, is requested when you use it |
 | 🌅 **Sunrise & Adjustments** | Sunrise on the home screen, plus a manual minute adjustment for each prayer |
-| 📶 **Honest Status** | A notice with the last update time when you are offline or the times are not for today |
+| 📶 **Honest Status** | A notice with the last update time when you are offline or the times are not for today, and a warning when the TV's time zone is not the one of your city or the sun does not rise or set there |
 
 ### 🔔 Adhan & Reminders
 
@@ -33,6 +33,7 @@ Mawaqeeti delivers precise daily prayer times, a reminder before each prayer, a 
 | 🎙️ **Sound per Prayer** | Full Adhan, short tone, silent, or your own recording from the device or a USB stick |
 | ⏳ **Iqama Countdown** | Set the minutes for each prayer; shown on the home and Adhan screens |
 | 🌙 **Ramadan Mode** | Imsak and iftar times, shown automatically in Ramadan, always, or never |
+| 📿 **Adhkar** | A silent card on the home screen and in the display mode with adhkar for the time of day: between adhan and iqama, morning, evening and general; each kind can be turned off |
 | 🕋 **Friday Reminder** | A special reminder one hour before the Friday prayer |
 | 🔁 **Self-Renewing Alarms** | Rescheduled after a reboot, an app update, or a clock or time zone change |
 
@@ -40,10 +41,10 @@ Mawaqeeti delivers precise daily prayer times, a reminder before each prayer, a 
 
 | Feature | Description |
 |---|---|
-| 🖥️ **Display Mode** | Always-on clock, Gregorian and Hijri dates, next-prayer countdown and prayer times, with Lava Lamp, time-of-day and dark backgrounds |
+| 🖥️ **Display Mode** | Always-on clock, Gregorian and Hijri dates, next-prayer countdown and prayer times, with Lava Lamp, time-of-day and dark backgrounds, shifting slightly every minute to help prevent burn-in |
 | 💤 **TV Screensaver** | The clock and prayer times while the TV is idle, shifting slightly every minute to help prevent burn-in |
 | ⏱️ **Opens by Itself** | Optional. The display mode opens after 5, 10 or 30 minutes without the remote, while the app is open |
-| 🌊 **Aurora UI** | Dynamic Lava Lamp background, with a still one by default on low-memory devices |
+| 🌊 **Aurora UI** | Dynamic Lava Lamp background, drawn lighter on low-memory devices, or a still one if you prefer |
 | 🎮 **Remote Friendly** | The selected button is clearly highlighted when using the remote |
 | 🌍 **Bilingual** | Full English & Arabic support with auto RTL/LTR layout |
 | 👋 **Welcome Setup** | Language, privacy policy, city, calculation method, permissions and a sound check on first launch |
@@ -112,7 +113,7 @@ The app stays running in the background, so that the TV does not miss an Adhan. 
 While a Google TV kids' profile is open, there is no Adhan, because Google TV suspends the app.
 
 ### Screensaver
-Open **Settings → Language & Display → TV Screensaver** and choose Mawaqeeti in the TV's screensaver settings. Some TVs do not allow other screensavers. On those, let the display mode open by itself instead, from the same page of the settings. For testing, you can also run `run-on-tv.bat` once. If the TV accepts the permission it grants, a switch appears in the same place.
+Open **Settings → Language & Display → TV Screensaver** and choose Adhan TV in the TV's screensaver settings. Some TVs do not allow other screensavers. On those, let the display mode open by itself instead, from the same page of the settings. For testing, you can also run `run-on-tv.bat` once. If the TV accepts the permission it grants, a switch appears in the same place.
 
 ---
 

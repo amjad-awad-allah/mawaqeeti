@@ -11,7 +11,9 @@ interface AladhanApi {
         @Path("date") date: String,
         @Query("city") city: String,
         @Query("country") country: String,
-        @Query("method") method: Int
+        @Query("method") method: Int,
+        // 2027-04-01T05:11:00+02:00 instead of 05:11, because of the difference to UTC at the end
+        @Query("iso8601") withUtcOffset: Boolean = true
     ): AladhanResponse
 
     @GET("timings/{date}")
@@ -19,6 +21,8 @@ interface AladhanApi {
         @Path("date") date: String,
         @Query("latitude") latitude: Double,
         @Query("longitude") longitude: Double,
-        @Query("method") method: Int
+        @Query("method") method: Int,
+        // 2027-04-01T05:11:00+02:00 instead of 05:11, because of the difference to UTC at the end
+        @Query("iso8601") withUtcOffset: Boolean = true
     ): AladhanResponse
 }

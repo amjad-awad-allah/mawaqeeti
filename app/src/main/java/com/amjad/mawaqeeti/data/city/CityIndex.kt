@@ -24,31 +24,43 @@ data class City(
  * Every other line is name, Arabic name, country, latitude, longitude, time zone number and
  * the spellings to search in, already normalized and separated by "|". A spelling that another
  * one starts with is left out. Data: GeoNames, CC BY 4.0.
+ *
+ * The text stays as it is, and only the cities that are found are read from it. Reading all 69,000
+ * first took a TV several seconds.
  */
-class CityIndex(lines: Sequence<String>) {
+class CityIndex(private val text: String) {
 
-    private class Entry(val city: City, val keys: List<String>)
+    private val zones = text.substringBefore('\n').split('\t')
 
-    private val entries: List<Entry>
-
-    init {
-        val iterator = lines.iterator()
-        val zones = if (iterator.hasNext()) iterator.next().split('\t') else emptyList()
-        entries = iterator.asSequence().mapNotNull { parse(it, zones) }.toList()
+    /** The start and the end of every line after the first. */
+    private inline fun forEachLine(block: (Int, Int) -> Unit) {
+        var start = text.indexOf('\n') + 1
+        while (start in 1 until text.length) {
+            val end = text.indexOf('\n', start).let { if (it < 0) text.length else it }
+            block(start, end)
+            start = end + 1
+        }
     }
 
-    private fun parse(line: String, zones: List<String>): Entry? {
-        val parts = line.split('\t')
+    /** Null if the line is broken. */
+    private fun cityAt(start: Int, end: Int): City? {
+        val parts = text.substring(start, end).split('\t')
         if (parts.size < 7) return null
-        val city = City(
+        return City(
             name = parts[0],
             nameAr = parts[1],
             countryCode = parts[2],
-            latitude = parts[3].toDoubleOrNull() ?: return null,
-            longitude = parts[4].toDoubleOrNull() ?: return null,
+            latitude = number(parts[3]) ?: return null,
+            longitude = number(parts[4]) ?: return null,
             timeZone = parts[5].toIntOrNull()?.let(zones::getOrNull).orEmpty()
         )
-        return Entry(city, parts[6].split('|'))
+    }
+
+    /** Faster than toDoubleOrNull(), which checks the text with a regular expression first. */
+    private fun number(text: String): Double? = try {
+        text.toDouble()
+    } catch (e: NumberFormatException) {
+        null
     }
 
     /**
@@ -63,43 +75,90 @@ class CityIndex(lines: Sequence<String>) {
         if (wanted.isEmpty()) return emptyList()
         val withoutArticle = wanted.removePrefix("ال").takeIf { it.length >= 2 } ?: wanted
 
-        fun isStart(key: String) = key.startsWith(wanted) || key.removePrefix("ال").startsWith(withoutArticle)
+        fun isStartAt(text: String, at: Int) = text.startsWith(wanted, at) ||
+            text.startsWith(withoutArticle, if (text.startsWith("ال", at)) at + 2 else at)
 
         val first = ArrayList<City>()
         val otherSpellings = ArrayList<City>()
         val later = ArrayList<City>()
-        for (entry in entries) {
+        forEachLine { start, end ->
             onEntry()
-            if (entry.keys.any(::isStart)) {
-                val city = entry.city
-                if (wanted.length > 2 || isStart(normalize(city.name)) || isStart(normalize(city.nameAr))) {
+            // From the tab before the spellings on, every spelling follows a tab or "|", and every later word a space
+            var starts = false
+            var startsLater = false
+            var i = text.lastIndexOf('\t', end - 1)
+            while (i in start until end && !starts) {
+                when (text[i]) {
+                    '\t', '|' -> starts = isStartAt(text, i + 1)
+                    ' ' -> startsLater = startsLater || text.startsWith(wanted, i + 1)
+                }
+                i++
+            }
+            if (starts) {
+                val city = cityAt(start, end) ?: return@forEachLine
+                if (wanted.length > 2 || isStartAt(normalize(city.name), 0) || isStartAt(normalize(city.nameAr), 0)) {
                     first += city
-                    if (first.size == limit) break
+                    if (first.size == limit) return first
                 } else if (otherSpellings.size < limit) {
                     otherSpellings += city
                 }
-            } else if (later.size < limit && entry.keys.any { it.contains(" $wanted") }) {
-                later += entry.city
+            } else if (startsLater && later.size < limit) {
+                cityAt(start, end)?.let { later += it }
             }
         }
         return (first + otherSpellings + later).take(limit)
     }
 
     /** The biggest cities in [timeZone]. */
-    fun inTimeZone(timeZone: String, limit: Int = 4): List<City> =
-        entries.asSequence().map { it.city }.filter { it.timeZone == timeZone }.take(limit).toList()
+    fun inTimeZone(timeZone: String, limit: Int = 4): List<City> {
+        val zone = zones.indexOf(timeZone)
+        val found = ArrayList<City>()
+        if (zone < 0) return found
+        val column = "\t$zone\t"
+        forEachLine { start, end ->
+            if (found.size == limit) return found
+            val at = tab(5, start, end)
+            if (at >= 0 && text.startsWith(column, at)) cityAt(start, end)?.let { found += it }
+        }
+        return found
+    }
+
+    /** Where the tab number [count] of a line is, or -1. */
+    private fun tab(count: Int, start: Int, end: Int): Int {
+        var at = start - 1
+        repeat(count) {
+            at = text.indexOf('\t', at + 1)
+            if (at < 0 || at >= end) return -1
+        }
+        return at
+    }
 
     fun nearest(latitude: Double, longitude: Double): City? = nearest(latitude, longitude, 1).firstOrNull()
 
     /** The closest one first. */
     fun nearest(latitude: Double, longitude: Double, limit: Int): List<City> {
         val lonScale = cos(Math.toRadians(latitude))
-        return entries.map { entry ->
-            val dLat = entry.city.latitude - latitude
+        val closest = ArrayList<Pair<City, Double>>()
+        forEachLine { start, end ->
+            val from = tab(3, start, end)
+            val middle = if (from < 0) -1 else tab(1, from + 1, end)
+            val to = if (middle < 0) -1 else tab(1, middle + 1, end)
+            if (to < 0) return@forEachLine
+            val cityLatitude = number(text.substring(from + 1, middle)) ?: return@forEachLine
+            val dLat = cityLatitude - latitude
+            // Most cities are too far to the north or south already
+            if (closest.size == limit && dLat * dLat >= closest.last().second) return@forEachLine
+            val cityLongitude = number(text.substring(middle + 1, to)) ?: return@forEachLine
             // The short way around the date line
-            val dLon = (((entry.city.longitude - longitude) % 360 + 540) % 360 - 180) * lonScale
-            entry.city to dLat * dLat + dLon * dLon
-        }.sortedBy { it.second }.take(limit).map { it.first }
+            val dLon = (((cityLongitude - longitude) % 360 + 540) % 360 - 180) * lonScale
+            val distance = dLat * dLat + dLon * dLon
+            if (closest.size == limit && distance >= closest.last().second) return@forEachLine
+            val city = cityAt(start, end) ?: return@forEachLine
+            // Of two equally close cities the bigger one, which is earlier in the file, stays first
+            closest.add(closest.indexOfFirst { it.second > distance }.let { if (it < 0) closest.size else it }, city to distance)
+            if (closest.size > limit) closest.removeAt(limit)
+        }
+        return closest.map { it.first }
     }
 
     companion object {

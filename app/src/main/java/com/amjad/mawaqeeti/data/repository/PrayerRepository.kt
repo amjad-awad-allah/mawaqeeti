@@ -36,7 +36,7 @@ class PrayerRepository @Inject constructor(
         val todayStr = today.toString()
         val location = dataStore.location.first()
         val method   = dataStore.effectiveMethod.first()
-        val source   = "${location.city}|${location.country}|${location.latitude}|${location.longitude}|$method"
+        val source   = "${location.city}|${location.country}|${location.latitude}|${location.longitude}|$method|$ANSWER_VERSION"
 
         if (dataStore.lastUpdateDate.first() == todayStr && dataStore.timesSource.first() == source) {
             return true // Already fresh, skip
@@ -46,7 +46,9 @@ class PrayerRepository @Inject constructor(
             try {
                 val timings = fetch(today, location, method)
                 val tomorrow = fetch(today.plusDays(1), location, method)
-                dataStore.savePrayerTimes(timings, tomorrow.Fajr, todayStr, source, location.city)
+                dataStore.savePrayerTimes(
+                    timings.withoutDate(), clockTime(tomorrow.Fajr), todayStr, source, location.city, utcOffset(timings.Dhuhr)
+                )
                 return true
             } catch (e: CancellationException) {
                 throw e
@@ -72,5 +74,24 @@ class PrayerRepository @Inject constructor(
     private companion object {
         const val MAX_ATTEMPTS = 3
         const val FIRST_PAUSE_MS = 2_000L
+
+        /** Raise it when more of the answer is stored, so that an update of the app fetches the times again. */
+        const val ANSWER_VERSION = 2
+
+        /** "05:11" from "2027-04-01T05:11:00+02:00". */
+        fun clockTime(time: String) = time.substringAfter('T').take(5)
+
+        fun utcOffset(time: String): String? = Regex("[+-]\\d{2}:\\d{2}$").find(time)?.value
+
+        fun Timings.withoutDate() = Timings(
+            Fajr = clockTime(Fajr),
+            Dhuhr = clockTime(Dhuhr),
+            Asr = clockTime(Asr),
+            Maghrib = clockTime(Maghrib),
+            Isha = clockTime(Isha),
+            Sunrise = Sunrise?.let(::clockTime),
+            Imsak = Imsak?.let(::clockTime),
+            Sunset = Sunset?.let(::clockTime)
+        )
     }
 }

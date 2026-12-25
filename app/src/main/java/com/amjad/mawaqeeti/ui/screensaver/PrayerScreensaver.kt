@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.PrayerTime
+import com.amjad.mawaqeeti.ui.components.burnInShift
 import com.amjad.mawaqeeti.ui.components.lastUpdateText
 import com.amjad.mawaqeeti.ui.theme.Accent
 import com.amjad.mawaqeeti.util.LocaleUtils
@@ -29,11 +30,6 @@ import com.amjad.mawaqeeti.util.hijriDateText
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.util.Locale
-
-/** Shifts of the whole content, one per minute, so nothing burns into the panel. */
-private val DriftSteps = listOf(
-    0 to 0, 1 to 0, 1 to 1, 0 to 1, -1 to 1, -1 to 0, -1 to -1, 0 to -1, 1 to -1
-)
 
 /** @param state null until the settings are read. */
 @Composable
@@ -77,14 +73,13 @@ fun ScreensaverContent(state: ScreensaverState, now: LocalDateTime) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
             // TVs report very different dp sizes, so sizes follow the real screen, not the density.
             val unit = minOf(maxWidth / 960, maxHeight / 540)
-            val (driftX, driftY) = DriftSteps[(now.hour * 60 + now.minute) % DriftSteps.size]
             val next = PrayerCalculator.nextPrayer(state.times, now)
 
             Row(
                 Modifier
                     .fillMaxSize()
-                    .offset(x = unit * 12 * driftX, y = unit * 10 * driftY)
-                    // Leaves room for the drift and for TVs that crop the picture edges
+                    .burnInShift(now, x = unit * 12, y = unit * 10)
+                    // Leaves room for the shift and for TVs that crop the picture edges
                     .padding(horizontal = unit * 60, vertical = unit * 40),
                 verticalAlignment = Alignment.CenterVertically
             ) {

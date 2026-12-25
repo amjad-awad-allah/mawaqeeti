@@ -1,6 +1,5 @@
 package com.amjad.mawaqeeti.ui.dashboard
 
-import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
@@ -57,15 +56,14 @@ fun DashboardScreen(
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm:ss", locale) }
     val dateFormatter = remember { LocaleUtils.dateFormatter(locale) }
 
-    var currentTime by remember { mutableStateOf(LocalDateTime.now().format(timeFormatter)) }
-    var currentDate by remember { mutableStateOf(LocalDateTime.now().format(dateFormatter)) }
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    val currentTime = now.format(timeFormatter)
+    val currentDate = now.format(dateFormatter)
     var currentHijriDate by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         while (true) {
-            val now = LocalDateTime.now()
-            currentTime = now.format(timeFormatter)
-            currentDate = now.format(dateFormatter)
+            now = LocalDateTime.now()
             currentHijriDate = hijriDateText(context, now.toLocalDate()).orEmpty()
             delay(1000)
         }
@@ -84,17 +82,8 @@ fun DashboardScreen(
         }
     }
 
-    // Back opens or hides the controls. Only a second press right after the first one leaves
-    var lastBack by remember { mutableStateOf<Long?>(null) }
-    BackHandler {
-        val now = SystemClock.uptimeMillis()
-        if (lastBack?.let { now - it < DOUBLE_BACK_MS } == true) {
-            onBack()
-        } else {
-            lastBack = now
-            showControls = !showControls
-        }
-    }
+    // The first press opens the controls. While they are open, however long, the next one leaves
+    BackHandler { if (showControls) onBack() else showControls = true }
 
     // Determine current background brush
     val backgroundBrush = remember(uiState.nextPrayer, bgMode) {
@@ -131,11 +120,16 @@ fun DashboardScreen(
             AppBackground(if (uiState.lavaMode == "FULL") "FULL" else "BALANCED", speed = 0.8f, alpha = 0.7f)
         }
 
+        // The dhikr card needs room, and must end above the hint at the bottom
+        val hasDhikr = uiState.dhikr != null
+        val clockSize = if (hasDhikr) 92.sp else 110.sp
+
         // Main Content
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 48.dp, vertical = 32.dp),
+                .burnInShift(now, x = 10.dp, y = 8.dp)
+                .padding(start = 48.dp, top = 32.dp, end = 48.dp, bottom = if (hasDhikr) 72.dp else 32.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Clock & Date Section
@@ -146,10 +140,10 @@ fun DashboardScreen(
             ) {
                 Text(
                     text = currentTime,
-                    fontSize = 110.sp,
+                    fontSize = clockSize,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
-                    lineHeight = 110.sp
+                    lineHeight = clockSize
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
@@ -167,7 +161,7 @@ fun DashboardScreen(
                         color = Accent
                     )
                 }
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(if (hasDhikr) 16.dp else 32.dp))
                 // Next Prayer countdown
                 uiState.nextPrayer?.let { next ->
                     val displayName = LocaleUtils.getPrayerDisplayName(context, next.key)
@@ -189,6 +183,10 @@ fun DashboardScreen(
                         }
                     }
                 }
+                uiState.dhikr?.let {
+                    Spacer(Modifier.height(16.dp))
+                    DhikrCard(it, Modifier.padding(end = 28.dp))
+                }
             }
 
             // Prayer List Section
@@ -205,7 +203,7 @@ fun DashboardScreen(
             }
         }
 
-        TimesNoticeView(uiState, Modifier.align(Alignment.TopCenter).padding(top = 16.dp))
+        TimesNoticeView(uiState, Modifier.align(Alignment.TopCenter).padding(start = 58.dp, top = 16.dp, end = 58.dp).burnInShift(now, x = 10.dp, y = 8.dp))
 
         // Says how to open the controls
         AnimatedVisibility(
@@ -215,6 +213,7 @@ fun DashboardScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 16.dp)
+                .burnInShift(now, x = 10.dp, y = 8.dp)
         ) {
             Text(
                 text = stringResource(R.string.dashboard_hint),
@@ -269,8 +268,6 @@ fun DashboardScreen(
         }
     }
 }
-
-private const val DOUBLE_BACK_MS = 2000L
 
 @Composable
 private fun backgroundLabel(mode: String): String = stringResource(

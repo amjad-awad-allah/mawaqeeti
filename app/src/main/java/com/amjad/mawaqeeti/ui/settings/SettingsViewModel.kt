@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.data.model.AdhanSound
+import com.amjad.mawaqeeti.data.model.DhikrKind
 import com.amjad.mawaqeeti.data.model.PRAYER_KEYS
 import com.amjad.mawaqeeti.notification.AdhanService
 import com.amjad.mawaqeeti.notification.CustomAdhan
@@ -36,6 +37,7 @@ data class SettingsState(
     val adhanEnabled: Boolean = true,
     val fridayReminder: Boolean = true,
     val ramadanMode: RamadanMode = RamadanMode.AUTO,
+    val adhkar: Set<DhikrKind> = DhikrKind.entries.toSet(),
     val backgroundMode: String = "BALANCED",
     /** See [DataStoreManager.displayAfterMinutes]. */
     val displayAfter: Int = 0
@@ -65,8 +67,8 @@ class SettingsViewModel @Inject constructor(
         combine(dataStore.prayerOffsets, dataStore.iqamaMinutes, dataStore.iqamaReminder, ::Triple),
         combine(dataStore.adhanSounds, dataStore.customAdhanName, ::Pair),
         combine(dataStore.notificationsEnabled, dataStore.adhanEnabled, dataStore.fridayReminder, ::Triple),
-        dataStore.ramadanMode
-    ) { base, (offsets, iqama, iqamaReminder), (sounds, customName), (notifications, adhan, friday), ramadan ->
+        combine(dataStore.ramadanMode, dataStore.adhkar, ::Pair)
+    ) { base, (offsets, iqama, iqamaReminder), (sounds, customName), (notifications, adhan, friday), (ramadan, adhkar) ->
         base.copy(
             offsets = offsets,
             iqamaMinutes = iqama,
@@ -76,7 +78,8 @@ class SettingsViewModel @Inject constructor(
             notificationsEnabled = notifications,
             adhanEnabled = adhan,
             fridayReminder = friday,
-            ramadanMode = ramadan
+            ramadanMode = ramadan,
+            adhkar = adhkar
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -126,6 +129,7 @@ class SettingsViewModel @Inject constructor(
     fun setIqamaReminder(enabled: Boolean) = save { dataStore.setIqamaReminder(enabled) }
     fun setFridayReminder(enabled: Boolean) = save { dataStore.setFridayReminder(enabled) }
     fun setRamadanMode(mode: RamadanMode) = save { dataStore.setRamadanMode(mode) }
+    fun setDhikr(kind: DhikrKind, enabled: Boolean) = save { dataStore.setDhikr(kind, enabled) }
     fun setBackgroundMode(mode: String) = save { dataStore.setLavaMode(mode) }
 
     fun setDisplayAfter(minutes: Int) = save { dataStore.setDisplayAfterMinutes(minutes) }

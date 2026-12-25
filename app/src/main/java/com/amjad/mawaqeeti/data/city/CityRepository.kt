@@ -10,6 +10,6 @@ import javax.inject.Inject
 class CityRepository @Inject constructor(@ApplicationContext private val context: Context) {
 
     suspend fun load(): CityIndex = withContext(Dispatchers.IO) {
-        context.assets.open("cities.tsv").bufferedReader().useLines { CityIndex(it) }
+        context.assets.open("cities.tsv").bufferedReader().use { CityIndex(it.readText()) }
     }
 }

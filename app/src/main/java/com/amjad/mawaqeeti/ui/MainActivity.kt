@@ -15,6 +15,7 @@ import com.amjad.mawaqeeti.ui.theme.Panel
 import com.amjad.mawaqeeti.util.AppPermission
 import com.amjad.mawaqeeti.util.AppPermissions
 import com.amjad.mawaqeeti.util.LocaleUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -51,6 +52,7 @@ import com.amjad.mawaqeeti.ui.test.TestScreen
 import com.amjad.mawaqeeti.ui.dashboard.DashboardScreen
 import com.amjad.mawaqeeti.ui.welcome.WelcomeScreen
 import com.amjad.mawaqeeti.ui.welcome.permissionText
+import com.amjad.mawaqeeti.ui.welcome.showUnsupported
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -86,8 +88,11 @@ class MainActivity : ComponentActivity() {
     /** The permission whose explanation is on screen. */
     private var asking by mutableStateOf<AppPermission?>(null)
 
-    /** Each missing permission is asked for once per launch. */
+    /** Each missing permission is asked for once per launch, so again on the next one if refused. */
     private val asked = mutableSetOf<AppPermission>()
+
+    /** See [DataStoreManager.unsupportedTold]. */
+    private var unsupportedTold = emptySet<String>()
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleUtils.applyChosenLanguage(newBase))
@@ -101,6 +106,7 @@ class MainActivity : ComponentActivity() {
         val dataStore = DataStoreManager(this)
         runBlocking {
             policyAccepted = dataStore.policyAccepted.first()
+            unsupportedTold = dataStore.unsupportedTold.first()
             // Choosing the city also counts as done, but must not end a welcome that is under way
             welcomeDone = dataStore.welcomeDone.first() && savedInstanceState?.getBoolean(STATE_IN_WELCOME) != true
         }
@@ -141,7 +147,10 @@ class MainActivity : ComponentActivity() {
                             onConfirm = {
                                 asking = null
                                 // Coming back from the settings page asks for the next one
-                                if (!AppPermissions.openSettings(this@MainActivity, permission)) askForNextPermission()
+                                if (!AppPermissions.openSettings(this@MainActivity, permission)) {
+                                    showUnsupported(this@MainActivity, permission)
+                                    askForNextPermission()
+                                }
                             }
                         )
                     }
@@ -178,7 +187,9 @@ class MainActivity : ComponentActivity() {
     /** One at a time, so that no request hides another. */
     private fun askForNextPermission() {
         if (asking != null || !welcomeDone || !policyAccepted) return
-        val next = AppPermissions.missing(this).firstOrNull { it !in asked } ?: return
+        val (supported, unsupported) = AppPermissions.missing(this).partition { AppPermissions.isSupported(this, it) }
+        unsupported.filter { it.name !in unsupportedTold }.forEach(::tellUnsupported)
+        val next = supported.firstOrNull { it !in asked } ?: return
         asked += next
         if (next == AppPermission.NOTIFICATIONS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             couldExplainBefore = shouldExplainNotifications()
@@ -186,6 +197,13 @@ class MainActivity : ComponentActivity() {
         } else {
             asking = next
         }
+    }
+
+    /** Only once and not on every launch, because the user cannot do anything about it. */
+    private fun tellUnsupported(permission: AppPermission) {
+        unsupportedTold = unsupportedTold + permission.name
+        showUnsupported(this, permission)
+        lifecycleScope.launch(Dispatchers.IO) { DataStoreManager(this@MainActivity).addUnsupportedTold(permission.name) }
     }
 
     @Composable

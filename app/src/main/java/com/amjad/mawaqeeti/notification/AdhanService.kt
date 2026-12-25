@@ -85,6 +85,7 @@ class AdhanService : Service() {
             return
         }
         playing = alert
+        isPlaying = true
         requestAudioFocus()
         if (tvWakesUp) startOnceScreenIsOn(alert, SCREEN_CHECKS) else startPlayer(alert)
     }
@@ -219,6 +220,7 @@ class AdhanService : Service() {
         player?.release()
         player = null
         playing = null
+        isPlaying = false
     }
 
     override fun onDestroy() {
@@ -235,6 +237,11 @@ class AdhanService : Service() {
         private const val SCREEN_CHECKS = 20
         private const val SCREEN_SETTLE_MS = 2_000L
         private const val MAX_SECONDS_STOPPED = 60
+
+        /** From the start of a sound to its end, also while it is paused for something else. */
+        @Volatile
+        var isPlaying = false
+            private set
 
         /**
          * @param tvWakesUp true if the screen was off and is being turned on for this alert.

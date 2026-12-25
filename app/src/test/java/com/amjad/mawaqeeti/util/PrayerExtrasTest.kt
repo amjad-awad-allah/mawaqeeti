@@ -11,10 +11,12 @@ import org.junit.Test
 import java.text.Bidi
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.util.Locale
 
 class PrayerExtrasTest {
 
+    private val anyTimes = Timings("05:00", "12:00", "15:00", "18:00", "19:30")
     private val prayers = listOf(
         PrayerTime("Fajr", "06:10"), PrayerTime("Dhuhr", "12:30"), PrayerTime("Asr", "14:20"),
         PrayerTime("Maghrib", "16:30"), PrayerTime("Isha", "23:50")
@@ -71,15 +73,45 @@ class PrayerExtrasTest {
     @Test
     fun noticeSaysTheMostImportantThing() {
         val today = LocalDate.of(2026, 12, 22)
-        val timings = Timings("05:00", "12:00", "15:00", "18:00", "19:30")
         fun notice(has: Boolean = true, date: String = "2026-12-22", city: String? = "Gaza", online: Boolean = true) =
-            TimesStatus.notice(StoredTimes(timings.takeIf { has }, date = date, city = city), today, "Gaza", online)
+            TimesStatus.notice(StoredTimes(anyTimes.takeIf { has }, date = date, city = city), today, "Gaza", online)
         assertNull(notice())
         assertNull(notice(city = null)) // stored by an older version
         assertEquals(TimesNotice.OFFLINE, notice(online = false))
         assertEquals(TimesNotice.OLD, notice(date = "2026-12-21", online = false))
         assertEquals(TimesNotice.OTHER_CITY, notice(city = "Essen", online = false))
         assertEquals(TimesNotice.NO_DATA, notice(has = false, online = false))
+    }
+
+    @Test
+    fun aTvInAnotherTimeZoneIsNamed() {
+        fun notice(offset: String?, zone: String, date: String = "2026-12-22", day: String = date) = TimesStatus.notice(
+            StoredTimes(anyTimes, date = date, city = "Gaza", utcOffset = offset),
+            LocalDate.parse(day), "Gaza", online = false, tvZone = ZoneId.of(zone)
+        )
+        assertEquals(TimesNotice.TIME_ZONE, notice("+02:00", "Europe/London"))
+        assertEquals(TimesNotice.TIME_ZONE, notice("+05:45", "Asia/Kolkata"))
+        // The same clock under another name is fine, and so are times stored by an older version
+        assertEquals(TimesNotice.OFFLINE, notice("+02:00", "Africa/Cairo"))
+        assertEquals(TimesNotice.OFFLINE, notice("+00:00", "UTC"))
+        assertEquals(TimesNotice.OFFLINE, notice(null, "Europe/London"))
+        // The clocks change on this day, and noon counts
+        assertEquals(TimesNotice.OFFLINE, notice("+02:00", "Europe/Berlin", date = "2027-03-28"))
+        // Yesterday's difference says nothing about today
+        assertEquals(TimesNotice.OLD, notice("+01:00", "Europe/Berlin", date = "2027-03-27", day = "2027-03-28"))
+    }
+
+    /** Tromsø on 21 June and 21 December, and Oulu, where the sun sets for two hours, as the API gives them. */
+    @Test
+    fun aDayWithoutSunriseIsNamed() {
+        fun notice(sunrise: String?, sunset: String?) = TimesStatus.notice(
+            StoredTimes(anyTimes.copy(Sunrise = sunrise, Sunset = sunset), date = "2026-12-22", city = "Gaza"),
+            LocalDate.parse("2026-12-22"), "Gaza", online = true
+        )
+        assertEquals(TimesNotice.NO_SUNRISE, notice("00:46", "00:46"))
+        assertEquals(TimesNotice.NO_SUNRISE, notice("11:42", "11:42"))
+        assertNull(notice("02:18", "00:21"))
+        assertNull(notice(null, null))
     }
 
     @Test

@@ -2,8 +2,10 @@ package com.amjad.mawaqeeti.ui.welcome
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -115,7 +117,7 @@ private fun StepLayout(title: String, text: String, content: @Composable ColumnS
 /** In both languages, because the right one is not known yet. */
 @Composable
 private fun LanguageStep(current: String, onChosen: (String) -> Unit) {
-    StepLayout("مواقيتي · Mawaqeeti", "اختر لغة التطبيق · Choose the app language") {
+    StepLayout("أذان التلفاز · Adhan TV", "اختر لغة التطبيق · Choose the app language") {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf("ar" to "العربية", "en" to "English").forEach { (code, name) ->
                 TextAction(
@@ -161,8 +163,8 @@ private fun PermissionsStep(onNext: () -> Unit) {
                     if (permission == AppPermission.NOTIFICATIONS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         couldExplainBefore = canExplain()
                         notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        AppPermissions.openSettings(context, permission)
+                    } else if (!AppPermissions.openSettings(context, permission)) {
+                        showUnsupported(context, permission)
                     }
                 },
                 if (index == 0) Modifier.initialFocus(permission) else Modifier,
@@ -175,6 +177,12 @@ private fun PermissionsStep(onNext: () -> Unit) {
             if (missing.isEmpty()) Modifier.initialFocus() else Modifier, fontSize = 20
         )
     }
+}
+
+/** Says that this TV has no way to allow [permission]. */
+fun showUnsupported(context: Context, permission: AppPermission) {
+    val title = context.getString(permissionText(permission).first)
+    Toast.makeText(context, context.getString(R.string.permission_unsupported, title), Toast.LENGTH_LONG).show()
 }
 
 /** The title and the explanation for a permission. */

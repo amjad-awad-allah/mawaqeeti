@@ -75,9 +75,26 @@ object AppPermissions {
      * @return false if this device has no such page.
      */
     fun openSettings(context: Context, permission: AppPermission): Boolean {
-        val app = Uri.parse("package:${context.packageName}")
-        val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app)
-        val intents = when (permission) {
+        val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(context))
+        // Opening a page can fail even if it exists
+        return isSupported(context, permission) && (pages(context, permission) + appDetails).any { intent ->
+            runCatching { context.startActivity(intent) }
+                .onFailure { Log.w("Mawaqeeti", "No settings screen for ${intent.action}") }
+                .isSuccess
+        }
+    }
+
+    /** Whether the user can allow [permission] on this device at all. Not every TV has every page. */
+    fun isSupported(context: Context, permission: AppPermission): Boolean =
+        // Android asks for this one itself, without a page
+        permission == AppPermission.NOTIFICATIONS || pages(context, permission).any {
+            it.resolveActivity(context.packageManager) != null && !DeviceUtils.opensPlaceholder(context, it)
+        }
+
+    /** The pages for [permission], best first. Each needs an entry under queries in the manifest. */
+    private fun pages(context: Context, permission: AppPermission): List<Intent> {
+        val app = packageUri(context)
+        return when (permission) {
             AppPermission.NOTIFICATIONS -> listOf(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -91,16 +108,12 @@ object AppPermissions {
             AppPermission.WAKE_SCREEN -> listOf(wakeScreenIntent(context))
             AppPermission.AUTO_START -> listOf(Intent(ACTION_TCL_PERMISSIONS))
         }
-        // Not every TV has every page, and opening a missing one would crash
-        return (intents + appDetails).any { intent ->
-            runCatching { context.startActivity(intent) }
-                .onFailure { Log.w("Mawaqeeti", "No settings screen for ${intent.action}") }
-                .isSuccess
-        }
     }
 
     private fun wakeScreenIntent(context: Context) =
-        Intent(ACTION_TURN_SCREEN_ON_SETTINGS, Uri.parse("package:${context.packageName}"))
+        Intent(ACTION_TURN_SCREEN_ON_SETTINGS, packageUri(context))
+
+    private fun packageUri(context: Context) = Uri.parse("package:${context.packageName}")
 
     private fun canWakeScreen(context: Context): Boolean = isOpAllowed(context, OP_TURN_SCREEN_ON) == true
 

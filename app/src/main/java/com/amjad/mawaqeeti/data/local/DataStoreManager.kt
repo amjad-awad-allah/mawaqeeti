@@ -2,10 +2,12 @@ package com.amjad.mawaqeeti.data.local
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import com.amjad.mawaqeeti.data.city.City
 import com.amjad.mawaqeeti.data.model.AdhanSound
+import com.amjad.mawaqeeti.data.model.DhikrKind
 import com.amjad.mawaqeeti.data.model.PRAYER_KEYS
 import com.amjad.mawaqeeti.data.model.StoredTimes
 import com.amjad.mawaqeeti.data.model.Timings
@@ -27,7 +29,11 @@ import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "mawaqeeti_prefs")
+/** Starts again without settings if the file is damaged, for example by a power cut. Otherwise the app could never open again. */
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "mawaqeeti_prefs",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
 
 /** Goes up after every change, for all readers in the app. */
 private val changes = MutableStateFlow(0)
@@ -79,6 +85,7 @@ class DataStoreManager @Inject constructor(
         val LAST_UPDATE_DATE = stringPreferencesKey("lastPrayerDataUpdateDate")
         val TIMES_SOURCE = stringPreferencesKey("prayerTimesSource")
         val TIMES_CITY = stringPreferencesKey("prayerTimesCity")
+        val TIMES_UTC_OFFSET = stringPreferencesKey("prayerTimesUtcOffset")
         val LAST_FETCH_AT = longPreferencesKey("lastPrayerDataFetchAt")
         
         val LAVA_PERFORMANCE_MODE = stringPreferencesKey("lavaPerformanceMode")
@@ -94,9 +101,11 @@ class DataStoreManager @Inject constructor(
         private fun offsetKey(prayer: String) = intPreferencesKey("${prayer.lowercase()}Offset")
         private fun iqamaKey(prayer: String) = intPreferencesKey("iqama_$prayer")
         private fun soundKey(prayer: String) = stringPreferencesKey("adhan_sound_$prayer")
+        private fun dhikrKey(kind: DhikrKind) = booleanPreferencesKey("dhikr_${kind.name}")
 
         val LANGUAGE_CODE = stringPreferencesKey("language_code")
         val POLICY_ACCEPTED = intPreferencesKey("privacy_policy_accepted")
+        val UNSUPPORTED_TOLD = stringSetPreferencesKey("unsupported_permissions_told")
         val DISPLAY_AFTER = intPreferencesKey("display_after_minutes")
         val DISPLAY_BACKGROUND = stringPreferencesKey("display_background")
 
@@ -115,6 +124,7 @@ class DataStoreManager @Inject constructor(
             date = prefs[LAST_UPDATE_DATE],
             city = prefs[TIMES_CITY],
             fetchedAt = prefs[LAST_FETCH_AT],
+            utcOffset = prefs[TIMES_UTC_OFFSET],
             offsets = offsetsOf(prefs)
         )
     }
@@ -149,6 +159,9 @@ class DataStoreManager @Inject constructor(
     val policyAccepted: Flow<Boolean> =
         context.dataStore.freshData.map { (it[POLICY_ACCEPTED] ?: 0) >= PRIVACY_POLICY_VERSION }
 
+    /** Names of the permissions of which the user knows that this TV does not support them. */
+    val unsupportedTold: Flow<Set<String>> = context.dataStore.freshData.map { it[UNSUPPORTED_TOLD].orEmpty() }
+
     /** Minutes without a key press until the display mode opens by itself. 0 means never. */
     val displayAfterMinutes: Flow<Int> = context.dataStore.freshData.map { it[DISPLAY_AFTER] ?: 0 }
 
@@ -175,6 +188,11 @@ class DataStoreManager @Inject constructor(
     val ramadanMode: Flow<RamadanMode> = context.dataStore.freshData.map { RamadanMode.of(it[RAMADAN_MODE]) }
     val iqamaReminder: Flow<Boolean> = context.dataStore.freshData.map { it[IQAMA_REMINDER] ?: true }
     val fridayReminder: Flow<Boolean> = context.dataStore.freshData.map { it[FRIDAY_REMINDER] ?: true }
+
+    /** The kinds of adhkar that show on the home screen and in the display mode. */
+    val adhkar: Flow<Set<DhikrKind>> = context.dataStore.freshData.map { prefs ->
+        DhikrKind.entries.filter { prefs[dhikrKey(it)] ?: true }.toSet()
+    }
 
     val notificationsEnabled: Flow<Boolean> = context.dataStore.freshData.map { it[NOTIFICATIONS_ENABLED] ?: true }
     val adhanEnabled: Flow<Boolean> = context.dataStore.freshData.map { it[ADHAN_ENABLED] ?: true }
@@ -259,8 +277,16 @@ class DataStoreManager @Inject constructor(
         context.dataStore.change { it[FRIDAY_REMINDER] = enabled }
     }
 
+    suspend fun setDhikr(kind: DhikrKind, enabled: Boolean) {
+        context.dataStore.change { it[dhikrKey(kind)] = enabled }
+    }
+
     suspend fun acceptPolicy() {
         context.dataStore.change { it[POLICY_ACCEPTED] = PRIVACY_POLICY_VERSION }
+    }
+
+    suspend fun addUnsupportedTold(permission: String) {
+        context.dataStore.change { it[UNSUPPORTED_TOLD] = it[UNSUPPORTED_TOLD].orEmpty() + permission }
     }
 
     suspend fun setDisplayAfterMinutes(minutes: Int) {
@@ -271,13 +297,21 @@ class DataStoreManager @Inject constructor(
         context.dataStore.change { it[WELCOME_DONE] = true }
     }
 
-    suspend fun savePrayerTimes(timings: Timings, nextFajr: String, date: String, source: String, city: String) {
+    suspend fun savePrayerTimes(
+        timings: Timings,
+        nextFajr: String,
+        date: String,
+        source: String,
+        city: String,
+        utcOffset: String?
+    ) {
         context.dataStore.change { prefs ->
             prefs[PRAYER_TIMES_JSON] = gson.toJson(timings)
             prefs[NEXT_DAY_FAJR_TIME] = nextFajr
             prefs[LAST_UPDATE_DATE] = date
             prefs[TIMES_SOURCE] = source
             prefs[TIMES_CITY] = city
+            if (utcOffset != null) prefs[TIMES_UTC_OFFSET] = utcOffset else prefs.remove(TIMES_UTC_OFFSET)
             prefs[LAST_FETCH_AT] = System.currentTimeMillis()
         }
     }

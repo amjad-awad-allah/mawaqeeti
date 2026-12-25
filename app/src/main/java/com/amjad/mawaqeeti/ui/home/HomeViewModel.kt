@@ -5,10 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.data.local.SavedLocation
+import com.amjad.mawaqeeti.data.model.DhikrKind
 import com.amjad.mawaqeeti.data.model.PrayerTime
 import com.amjad.mawaqeeti.data.model.StoredTimes
 import com.amjad.mawaqeeti.notification.PrayerAlarmManager
 import com.amjad.mawaqeeti.notification.PrayerRefreshWorker
+import com.amjad.mawaqeeti.util.Adhkar
+import com.amjad.mawaqeeti.util.DhikrNow
 import com.amjad.mawaqeeti.util.Iqama
 import com.amjad.mawaqeeti.util.IqamaCountdown
 import com.amjad.mawaqeeti.util.NetworkStatus
@@ -71,9 +74,9 @@ class HomeViewModel @Inject constructor(
                 combine(dataStore.location, dataStore.languageCode, dataStore.lavaPerformanceMode, ::Triple),
                 network.online,
                 dataStore.ramadanMode,
-                dataStore.iqamaMinutes
-            ) { times, (location, language, lavaMode), online, ramadanMode, iqamaMinutes ->
-                HomeFacts(times, location, language, lavaMode, online, ramadanMode, iqamaMinutes)
+                combine(dataStore.iqamaMinutes, dataStore.adhkar, ::Pair)
+            ) { times, (location, language, lavaMode), online, ramadanMode, (iqamaMinutes, adhkar) ->
+                HomeFacts(times, location, language, lavaMode, online, ramadanMode, iqamaMinutes, adhkar)
             }.collect {
                 val cameOnline = it.online && facts?.online == false
                 facts = it
@@ -125,26 +128,33 @@ data class HomeFacts(
     val lavaMode: String,
     val online: Boolean,
     val ramadanMode: RamadanMode,
-    val iqamaMinutes: Map<String, Int>
+    val iqamaMinutes: Map<String, Int>,
+    val adhkar: Set<DhikrKind>
 ) {
     fun stateAt(now: LocalDateTime): HomeUiState {
         val today = now.toLocalDate()
         val prayers = times.on(today)?.prayers.orEmpty()
         val next = PrayerCalculator.nextPrayer(times, now)
+        val notice = TimesStatus.notice(times, today, location.city, online)
+        // Without internet, and until the times of a new day are fetched, they are still close enough
+        val isRightTime = notice == null || notice == TimesNotice.OFFLINE || notice == TimesNotice.OLD
         return HomeUiState(
             prayers = PrayerCalculator.withNext(prayers, next),
             nextPrayer = next,
             timeLeft = next?.let { PrayerCalculator.countdown(now, it.at) }.orEmpty(),
             lavaMode = lavaMode,
             cityName = location.cityName(language),
-            notice = TimesStatus.notice(times, today, location.city, online),
+            notice = notice,
             timesCity = times.city,
             lastFetchAt = times.fetchedAt,
             sunrise = times.timings?.Sunrise,
             ramadan = times.timings
                 ?.takeIf { Ramadan.isActive(ramadanMode, today) }
                 ?.let { Ramadan.times(it, times.offsets) },
-            iqama = Iqama.countdown(prayers, iqamaMinutes, now.toLocalTime())
+            iqama = Iqama.countdown(prayers, iqamaMinutes, now.toLocalTime()),
+            dhikr = Adhkar.at(
+                now.toLocalTime(), if (isRightTime) prayers else emptyList(), times.timings?.Sunrise, iqamaMinutes, adhkar
+            )
         )
     }
 }
@@ -163,5 +173,7 @@ data class HomeUiState(
     val sunrise: String? = null,
     /** Only set while the Ramadan times should show. */
     val ramadan: RamadanTimes? = null,
-    val iqama: IqamaCountdown? = null
+    val iqama: IqamaCountdown? = null,
+    /** Null when the user turned the adhkar for this time off. */
+    val dhikr: DhikrNow? = null
 )

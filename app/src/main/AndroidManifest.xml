@@ -27,9 +27,24 @@
          also hide the app from TVs without a microphone on Google Play. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
 
-    <!-- Lets AppPermissions check whether this device has the "Turn screen on" page and TCL's
-         auto-start page, and the settings whether it has a file picker -->
+    <!-- Lets AppPermissions check which settings pages this device has, and the settings whether
+         it has a file picker -->
     <queries>
+        <intent>
+            <action android:name="android.settings.action.MANAGE_OVERLAY_PERMISSION" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.action.MANAGE_OVERLAY_PERMISSION" />
+            <data android:scheme="package" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.REQUEST_SCHEDULE_EXACT_ALARM" />
+            <data android:scheme="package" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT" />
+            <data android:scheme="package" />
+        </intent>
         <intent>
             <action android:name="android.settings.TURN_SCREEN_ON_SETTINGS" />
             <data android:scheme="package" />
@@ -120,7 +135,7 @@
         <service
             android:name=".service.PrayerScreensaverDreamService"
             android:exported="true"
-            android:label="@string/dashboard_title"
+            android:label="@string/app_name"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />

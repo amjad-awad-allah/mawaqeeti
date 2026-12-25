@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
 import com.amjad.mawaqeeti.R
+import com.amjad.mawaqeeti.notification.AdhanService
 import com.amjad.mawaqeeti.ui.components.*
 import com.amjad.mawaqeeti.ui.theme.Accent
 import com.amjad.mawaqeeti.util.LocaleUtils
@@ -59,7 +60,10 @@ fun TvIqamaScreen(prayerName: String, backgroundMode: String, onClose: () -> Uni
         )
     }
 
-/** Closes by itself after [closeAfterMs], because there may be nobody in the room. */
+/**
+ * Closes by itself after [closeAfterMs], because there may be nobody in the room. Closing also stops
+ * the sound, so a longer recording of the user is heard to its end first.
+ */
 @Composable
 private fun AlertScreen(
     backgroundMode: String,
@@ -71,6 +75,7 @@ private fun AlertScreen(
 ) {
     LaunchedEffect(Unit) {
         delay(closeAfterMs)
+        while (AdhanService.isPlaying) delay(1_000)
         onClose()
     }
     AppBackground(backgroundMode, speed, alpha)

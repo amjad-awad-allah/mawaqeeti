@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Mawaqeeti</string>
+    <string name="app_name">Adhan TV</string>
 
     <!-- Prayer Names (display) -->
     <string name="prayer_fajr">Fajr</string>
@@ -42,6 +42,7 @@
     <string name="permission_dialog_desc">To allow the app to play the Adhan and show prayer times automatically, even while using other apps, we need you to grant the \"Display over other apps\" permission.\n\nThis ensures you never miss a prayer, by the will of Allah.</string>
     <string name="permission_dialog_confirm">Go to Settings ✅</string>
     <string name="permission_dialog_dismiss">Not now</string>
+    <string name="permission_unsupported">This TV does not support: %1$s. Some alerts may not appear or may be late.</string>
 
     <!-- Notification Channels & Messages -->
     <string name="channel_adhan_full">Adhan Alert (Full)</string>
@@ -65,7 +66,6 @@
     <string name="location_permission_denied">Location permission denied</string>
     
     <!-- Dashboard / Screensaver -->
-    <string name="dashboard_title">Prayer Dashboard</string>
     <string name="bg_mode_label">Background Mode: %1$s</string>
     <string name="bg_mode_dynamic">Dynamic (Time of Day)</string>
     <string name="bg_mode_lavalamp">Lava Lamp</string>
@@ -73,7 +73,7 @@
 
     <!-- System Screensaver -->
     <string name="screensaver_section">TV Screensaver</string>
-    <string name="screensaver_desc">Shows the clock and the prayer times when the TV is idle, also after other apps. Open the TV\'s screensaver settings and choose Mawaqeeti. If it is not in the list, this TV does not allow it: use the display mode below.</string>
+    <string name="screensaver_desc">Shows the clock and the prayer times when the TV is idle, also after other apps. Open the TV\'s screensaver settings and choose Adhan TV. If it is not in the list, this TV does not allow it: use the display mode below.</string>
     <string name="screensaver_open_settings">Open Screensaver Settings</string>
     <string name="screensaver_no_times">Prayer times are not available yet. Check the internet connection.</string>
 
@@ -110,6 +110,8 @@
     <string name="notice_old">These times are not for today and may be some minutes off</string>
     <string name="notice_other_city">Still showing %1$s. The times for %2$s need internet.</string>
     <string name="notice_no_data">Connect to the internet once to get the prayer times</string>
+    <string name="notice_time_zone">The TV\'s time zone differs from %1$s. If its clock is wrong, so is the Adhan. Set the time zone in the TV\'s settings.</string>
+    <string name="notice_no_sunrise">The sun does not rise or set in %1$s these days, so these times are not exact. Follow the nearest mosque.</string>
     <string name="iqama_in">Iqama for %1$s in %2$s</string>
     <string name="iqama_countdown">Iqama in %1$s</string>
     <string name="ramadan_times">🌙 Imsak %1$s  •  Iftar %2$s</string>
@@ -187,7 +189,7 @@
     <string name="next">Next</string>
     <string name="welcome_method_text">Automatic suits most people. You can change this later in the settings.</string>
     <string name="get_current_location_sub">Optional. Finds the nearest city from the approximate location of the device. If there is none, ipwho.is estimates it from your internet address (IP).</string>
-    <string name="screensaver_use">Use Mawaqeeti as the screensaver</string>
+    <string name="screensaver_use">Use Adhan TV as the screensaver</string>
     <string name="screensaver_use_sub">Turning it off brings back the previous one.</string>
     <string name="screensaver_show_now">Show the screensaver now</string>
     <string name="screensaver_cannot_show">This TV cannot start it from here. Leave the TV idle to see it.</string>
@@ -204,7 +206,7 @@
     <string name="iqama_reminder_sub">A short chime, unlike the adhan. Alerts must be on.</string>
 
     <!-- Privacy policy. Raise PRIVACY_POLICY_VERSION when it changes in a way that matters -->
-    <string name="policy_title">Mawaqeeti Privacy Policy</string>
+    <string name="policy_title">Adhan TV Privacy Policy</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="policy_hint_consent">Press the down arrow to read. The buttons are at the end.</string>
     <string name="policy_hint_read">Press the down arrow to read.</string>
@@ -223,11 +225,26 @@
     <string name="policy_contact_title">Contact</string>
     <string name="policy_contact_text">Developer: Amjad. For questions about privacy: github.com/amjad-awad-allah/mawaqeeti/issues\nLast changed: 23 December 2026</string>
     <string name="display_after">Open the display mode by itself</string>
-    <string name="display_after_desc">Shows the clock and the prayer times when you have not used the remote for a while. Works on every TV as long as Mawaqeeti is open. It does not appear over other apps.</string>
+    <string name="display_after_desc">Shows the clock and the prayer times when you have not used the remote for a while. Works on every TV as long as Adhan TV is open. It does not appear over other apps.</string>
     <plurals name="display_after_minutes">
         <item quantity="one">After %1$s minute</item>
         <item quantity="other">After %1$s minutes</item>
     </plurals>
     <string name="dashboard_open_now">Open the display mode now</string>
     <string name="screensaver_no_page">This TV has no screensaver page. Use the display mode below instead.</string>
+    <!-- Adhkar -->
+    <string name="settings_adhkar">Adhkar</string>
+    <string name="adhkar_hint">A card on the home screen and in the display mode. It changes by itself every 45 seconds and makes no sound.</string>
+    <string name="dhikr_after_adhan">Between adhan and iqama</string>
+    <string name="dhikr_after_adhan_sub">For 15 minutes if the prayer has no iqama time.</string>
+    <string name="dhikr_morning">Morning adhkar</string>
+    <string name="dhikr_morning_sub">From Fajr until sunrise.</string>
+    <string name="dhikr_evening">Evening adhkar</string>
+    <string name="dhikr_evening_sub">From Asr until Maghrib.</string>
+    <string name="dhikr_general">General adhkar</string>
+    <string name="dhikr_general_sub">For the rest of the day, and in place of the kinds you turn off.</string>
+    <plurals name="dhikr_count">
+        <item quantity="one">%1$s time</item>
+        <item quantity="other">%1$s times</item>
+    </plurals>
 </resources>

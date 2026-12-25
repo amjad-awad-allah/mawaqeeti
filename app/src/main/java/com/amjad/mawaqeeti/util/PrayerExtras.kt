@@ -6,6 +6,8 @@ import com.amjad.mawaqeeti.data.model.Timings
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.chrono.HijrahDate
 import java.time.temporal.ChronoField
 
@@ -60,15 +62,34 @@ object Ramadan {
 }
 
 /** Why the shown times may not be right. */
-enum class TimesNotice { NO_DATA, OTHER_CITY, OLD, OFFLINE }
+enum class TimesNotice { NO_DATA, OTHER_CITY, OLD, TIME_ZONE, NO_SUNRISE, OFFLINE }
 
 object TimesStatus {
     /** @param selectedCity the city the user wants, which can differ from the one the times are for. */
-    fun notice(times: StoredTimes, today: LocalDate, selectedCity: String, online: Boolean): TimesNotice? = when {
+    fun notice(
+        times: StoredTimes,
+        today: LocalDate,
+        selectedCity: String,
+        online: Boolean,
+        tvZone: ZoneId = ZoneId.systemDefault()
+    ): TimesNotice? = when {
         times.timings == null -> TimesNotice.NO_DATA
         times.city != null && times.city != selectedCity -> TimesNotice.OTHER_CITY
         times.date != today.toString() -> TimesNotice.OLD
+        isOtherTimeZone(times, today, tvZone) -> TimesNotice.TIME_ZONE
+        hasNoSunrise(times) -> TimesNotice.NO_SUNRISE
         !online -> TimesNotice.OFFLINE
         else -> null
     }
+
+    /** At noon, because on the day the clocks change the difference to UTC is another one before that. */
+    private fun isOtherTimeZone(times: StoredTimes, today: LocalDate, tvZone: ZoneId): Boolean =
+        times.utcOffset != null && ZoneOffset.of(times.utcOffset) != today.atTime(12, 0).atZone(tvZone).offset
+
+    /**
+     * In the far north the sun stays up for weeks in summer, and down in winter. The API then gives
+     * the same minute for sunrise and sunset, and the prayers around them are not real times.
+     */
+    private fun hasNoSunrise(times: StoredTimes): Boolean =
+        times.timings?.Sunrise != null && times.timings.Sunrise == times.timings.Sunset
 }

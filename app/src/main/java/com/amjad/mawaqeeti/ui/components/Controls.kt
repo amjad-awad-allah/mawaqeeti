@@ -1,5 +1,6 @@
 package com.amjad.mawaqeeti.ui.components
 
+import android.view.View
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.amjad.mawaqeeti.ui.theme.Accent
 import com.amjad.mawaqeeti.ui.theme.Night
+import java.util.WeakHashMap
 import kotlin.math.abs
 
 /**
@@ -244,12 +246,20 @@ fun LoadingDots(modifier: Modifier = Modifier, color: Color = LocalContentColor.
     }
 }
 
+/** How many [KeepScreenOn] each view has. Screens share one view, and overlap while one replaces another. */
+private val keepingOn = WeakHashMap<View, Int>()
+
 /** The TV's own screensaver does not start while this is shown. */
 @Composable
 fun KeepScreenOn() {
     val view = LocalView.current
     DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
+        fun count(change: Int) {
+            val users = (keepingOn[view] ?: 0) + change
+            keepingOn[view] = users
+            view.keepScreenOn = users > 0
+        }
+        count(+1)
+        onDispose { count(-1) }
     }
 }

@@ -60,7 +60,7 @@ fun SplashScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Mawaqeeti",
+                text = "Adhan TV",
                 style = MaterialTheme.typography.displayMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-1).sp
@@ -68,7 +68,7 @@ fun SplashScreen(
                 color = Color.White
             )
             Text(
-                text = "مواقيتي",
+                text = "أذان التلفاز",
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Light,
                     letterSpacing = 2.sp

@@ -1,6 +1,7 @@
 package com.amjad.mawaqeeti.ui.home
 
 import com.amjad.mawaqeeti.data.local.SavedLocation
+import com.amjad.mawaqeeti.data.model.DhikrKind
 import com.amjad.mawaqeeti.data.model.StoredTimes
 import com.amjad.mawaqeeti.data.model.Timings
 import com.amjad.mawaqeeti.util.Iqama
@@ -26,7 +27,8 @@ class HomeFactsTest {
         lavaMode = "FULL",
         online = true,
         ramadanMode = RamadanMode.OFF,
-        iqamaMinutes = Iqama.DEFAULT_MINUTES
+        iqamaMinutes = Iqama.DEFAULT_MINUTES,
+        adhkar = DhikrKind.entries.toSet()
     )
 
     private fun HomeFacts.at(time: String) = stateAt(LocalDateTime.parse(time))
@@ -97,5 +99,20 @@ class HomeFactsTest {
         assertEquals("", state.timeLeft)
         assertEquals("غزة", state.cityName)
         assertEquals("FULL", state.lavaMode)
+    }
+
+    /** The morning ones of another city, or before the first fetch, would come at the wrong time. */
+    @Test
+    fun adhkarFollowTheTimesOnlyWhenTheyAreForThisPlace() {
+        fun HomeFacts.kind(time: String) = at(time).dhikr?.kind
+        assertEquals(DhikrKind.MORNING, facts.kind("2026-12-31T07:00"))
+        assertEquals(DhikrKind.EVENING, facts.kind("2026-12-31T15:00"))
+        assertEquals(DhikrKind.AFTER_ADHAN, facts.kind("2026-12-31T12:30"))
+        assertEquals(DhikrKind.MORNING, facts.copy(online = false).kind("2026-12-31T07:00"))
+        assertEquals(DhikrKind.MORNING, facts.kind("2027-01-01T07:00")) // yesterday's times
+        val moved = facts.copy(location = facts.location.copy(city = "Essen"))
+        assertEquals(DhikrKind.GENERAL, moved.kind("2026-12-31T07:00"))
+        assertEquals(DhikrKind.GENERAL, facts.copy(times = StoredTimes()).kind("2026-12-31T07:00"))
+        assertNull(facts.copy(adhkar = emptySet()).at("2026-12-31T07:00").dhikr)
     }
 }

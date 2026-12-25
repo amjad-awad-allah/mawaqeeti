@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,19 +46,23 @@ fun TimesNoticeView(state: HomeUiState, modifier: Modifier = Modifier) {
         TimesNotice.NO_DATA -> stringResource(R.string.notice_no_data)
         TimesNotice.OTHER_CITY -> stringResource(R.string.notice_other_city, state.timesCity.orEmpty(), state.cityName)
         TimesNotice.OLD -> stringResource(R.string.notice_old)
+        TimesNotice.TIME_ZONE -> stringResource(R.string.notice_time_zone, state.cityName)
+        TimesNotice.NO_SUNRISE -> stringResource(R.string.notice_no_sunrise, state.cityName)
         TimesNotice.OFFLINE -> stringResource(R.string.notice_offline)
     }
+    // These two have nothing to do with the internet
+    val isFetched = notice == TimesNotice.TIME_ZONE || notice == TimesNotice.NO_SUNRISE
     Row(
         modifier
             .background(Color(0xFF4A3500), RoundedCornerShape(14.dp))
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Default.CloudOff, null, Modifier.size(22.dp), tint = Color(0xFFFFD166))
+        Icon(if (isFetched) Icons.Default.Warning else Icons.Default.CloudOff, null, Modifier.size(22.dp), tint = Color(0xFFFFD166))
         Spacer(Modifier.width(12.dp))
         Column {
             Text(reason, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            lastUpdateText(state.lastFetchAt)?.let {
+            if (!isFetched) lastUpdateText(state.lastFetchAt)?.let {
                 Text(it, color = Color(0xFFFFE3A0), fontSize = 13.sp)
             }
         }

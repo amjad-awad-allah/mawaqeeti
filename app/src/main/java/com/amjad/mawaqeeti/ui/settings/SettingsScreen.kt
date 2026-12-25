@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
@@ -35,6 +36,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.AdhanSound
+import com.amjad.mawaqeeti.data.model.DhikrKind
 import com.amjad.mawaqeeti.data.model.PRAYER_KEYS
 import com.amjad.mawaqeeti.ui.components.*
 import com.amjad.mawaqeeti.ui.theme.Accent
@@ -54,6 +56,7 @@ enum class SettingsGroup(@StringRes val title: Int, val icon: ImageVector) {
     ADHAN(R.string.settings_adhan, Icons.AutoMirrored.Filled.VolumeUp),
     TIMES(R.string.settings_times, Icons.Default.Schedule),
     RAMADAN(R.string.settings_ramadan, Icons.Default.NightsStay),
+    ADHKAR(R.string.settings_adhkar, Icons.AutoMirrored.Filled.MenuBook),
     DISPLAY(R.string.settings_display, Icons.Default.Tv),
     MORE(R.string.settings_more, Icons.Default.MoreHoriz)
 }
@@ -78,6 +81,7 @@ fun SettingsScreen(
                 SettingsGroup.ADHAN -> AdhanSettings(current, viewModel)
                 SettingsGroup.TIMES -> TimesSettings(current, viewModel)
                 SettingsGroup.RAMADAN -> RamadanSettings(current, viewModel)
+                SettingsGroup.ADHKAR -> AdhkarSettings(current, viewModel)
                 SettingsGroup.DISPLAY -> DisplaySettings(current, viewModel, onDashboardClick)
                 SettingsGroup.MORE -> MoreSettings(onTestClick, onPolicyClick)
             }
@@ -307,6 +311,22 @@ private fun RamadanSettings(state: SettingsState, viewModel: SettingsViewModel) 
         stringResource(R.string.friday_reminder), stringResource(R.string.friday_reminder_sub),
         state.fridayReminder, viewModel::setFridayReminder
     )
+}
+
+@Composable
+private fun AdhkarSettings(state: SettingsState, viewModel: SettingsViewModel) {
+    Note(stringResource(R.string.adhkar_hint))
+    listOf(
+        Triple(DhikrKind.AFTER_ADHAN, R.string.dhikr_after_adhan, R.string.dhikr_after_adhan_sub),
+        Triple(DhikrKind.MORNING, R.string.dhikr_morning, R.string.dhikr_morning_sub),
+        Triple(DhikrKind.EVENING, R.string.dhikr_evening, R.string.dhikr_evening_sub),
+        Triple(DhikrKind.GENERAL, R.string.dhikr_general, R.string.dhikr_general_sub)
+    ).forEach { (kind, title, subtitle) ->
+        ToggleRow(
+            stringResource(title), stringResource(subtitle),
+            kind in state.adhkar, { viewModel.setDhikr(kind, it) }
+        )
+    }
 }
 
 @Composable

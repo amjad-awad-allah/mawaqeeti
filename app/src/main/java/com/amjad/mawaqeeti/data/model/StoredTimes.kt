@@ -13,6 +13,8 @@ data class StoredTimes(
     val city: String? = null,
     /** In epoch milliseconds. */
     val fetchedAt: Long? = null,
+    /** The difference between the city and UTC on [date], for example "+02:00". */
+    val utcOffset: String? = null,
     /** The user's adjustments in minutes, by prayer key. */
     val offsets: Map<String, Int> = emptyMap()
 ) {
