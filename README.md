@@ -124,8 +124,7 @@ Pull requests are welcome. For larger changes, please open an issue first.
 
 ---
 
-<div align="center">
+## Author
 
-Built with ❤️ by <a href="https://github.com/amjad-awad-allah"><b>Amjad</b></a>. May it never let you miss a prayer. 🤲
+Amjad Awadallah: [GitHub](https://github.com/amjad-awad-allah) · [LinkedIn](https://www.linkedin.com/in/amjad-awad-allah) · [amjadawadallah.com](https://amjadawadallah.com/) · amjad.awadallah93@gmail.com
 
-</div>
