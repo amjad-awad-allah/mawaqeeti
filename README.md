@@ -1,138 +1,131 @@
-# Adhan TV 🕌
+<div align="center">
 
-> **A smart, modern prayer companion, designed for Android TV.**
+# 🕌 Adhan TV · أذان التلفاز
 
-Adhan TV (أذان التلفاز) delivers precise daily prayer times, a reminder before each prayer, a full-screen Adhan experience, and a prayer times screensaver — all wrapped in a stunning glassmorphism UI.
+**Prayer times, a full-screen adhan and a living display for Android TV.**
 
-![Platform](https://img.shields.io/badge/Platform-Android%20TV-brightgreen?style=for-the-badge&logo=android)
-![Language](https://img.shields.io/badge/Language-Kotlin-blue?style=for-the-badge&logo=kotlin)
-![UI](https://img.shields.io/badge/UI-Jetpack%20Compose-navy?style=for-the-badge&logo=jetpackcompose)
-![Multilingual](https://img.shields.io/badge/Languages-English%20%7C%20Arabic-orange?style=for-the-badge)
+![Android TV 7.0+](https://img.shields.io/badge/Android%20TV-7.0%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
+[![Background: LavaLamp](https://img.shields.io/badge/Background-LavaLamp-DB2777)](https://github.com/amjad-awad-allah/LavaLampCompose)
+![Languages: English and Arabic](https://img.shields.io/badge/Languages-English%20%7C%20Arabic-E08A1E)
 
----
+<img src="docs/media/demo.gif" width="800" alt="The home screen, the display mode and the full-screen adhan, over a moving lava lamp background">
 
-## ✨ Key Features
+[Watch the full demo](docs/media/demo.mp4) · [Features](#features) · [LavaLamp background](#lavalamp-background) · [Getting started](#getting-started) · [TV setup](#tv-setup)
 
-### 🕌 Prayer Times
+</div>
 
-| Feature | Description |
-|---|---|
-| 📍 **Global Prayer Times** | Powered by the Aladhan API, fetched for the exact coordinates of your city |
-| 🧮 **Calculation Methods** | 23 methods, picked automatically by country or chosen by hand |
-| 🔎 **Offline City Search** | About 69,000 cities, searchable by English name, and by Arabic name for many of them, with an on-screen letter keyboard |
-| 🧭 **Location Detection** | Optional. The permission, for the approximate location only, is requested when you use it |
-| 🌅 **Sunrise & Adjustments** | Sunrise on the home screen, in the display mode and in the screensaver, plus a manual minute adjustment for each prayer |
-| 📶 **Honest Status** | A notice when there is no internet, also when only the router is on. It says what that means for the times (right until which day, from an earlier day, a week old, the clocks have changed, still for the previous city or method) and when they were last updated. Also a warning when the TV's date is wrong, and when the TV's time zone is not the one of your city or the sun does not rise or set there |
+## About
 
-### 🔔 Adhan & Reminders
+Adhan TV turns the TV in your living room into a prayer clock. It shows today's prayer times for your city, reminds you before each prayer, and opens a full-screen adhan when the time comes, even from standby on TVs that allow it. It is made for the remote control, in English and Arabic, with no accounts, ads or usage statistics.
 
-| Feature | Description |
-|---|---|
-| 📺 **Full-screen Adhan** | The Adhan screen opens by itself at prayer time |
-| ⏰ **Reminder** | One reminder 15 minutes before each prayer: a short chime and a message on the screen |
-| 🎙️ **Sound per Prayer** | Full Adhan, short tone, silent, or your own recording from the device or a USB stick |
-| ⏳ **Iqama Countdown** | Set the minutes for each prayer; shown on the home and Adhan screens |
-| 🌙 **Ramadan Mode** | Imsak and iftar times, shown automatically in Ramadan, always, or never |
-| 📿 **Adhkar** | A silent card on the home screen, in the display mode and in the screensaver with adhkar for the time of day: between adhan and iqama, morning, evening and general; each kind can be turned off |
-| 🕋 **Friday Reminder** | A special reminder one hour before the Friday prayer |
-| 🔁 **Self-Renewing Alarms** | Rescheduled after a reboot, an app update, or a clock or time zone change |
+## Screenshots
 
-### 🎨 Display
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/adhan.png" alt="Full-screen adhan for Maghrib with the iqama countdown"><br><b>Full-screen adhan</b>, with the time left to the iqama</td>
+    <td width="50%"><img src="docs/media/display.png" alt="Display mode with the clock, the Gregorian and Hijri dates and the prayer times"><br><b>Display mode</b>, an always-on clock with adhkar</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/ramadan.png" alt="Home screen in Ramadan with the imsak and iftar times"><br><b>Ramadan</b>, with imsak and iftar</td>
+    <td width="50%"><img src="docs/media/home-arabic.png" alt="Home screen in Arabic, laid out from right to left"><br><b>Arabic</b>, laid out from right to left</td>
+  </tr>
+</table>
 
-| Feature | Description |
-|---|---|
-| 🖥️ **Display Mode** | Always-on clock, Gregorian and Hijri dates, next-prayer countdown and prayer times, with Lava Lamp, time-of-day and dark backgrounds, shifting slightly every minute to help prevent burn-in |
-| 💤 **TV Screensaver** | The same picture as the display mode while the TV is idle, with the background you chose there; darker, and moving further every minute to help prevent burn-in |
-| ⏱️ **Opens by Itself** | Optional. The display mode opens after 5, 10 or 30 minutes without the remote, while the app is open |
-| 🌊 **Aurora UI** | Dynamic Lava Lamp background, drawn lighter on low-memory devices, or a still one if you prefer |
-| 🎮 **Remote Friendly** | The selected button is clearly highlighted when using the remote |
-| 🌍 **Bilingual** | Full English & Arabic support with auto RTL/LTR layout |
-| 👋 **Welcome Setup** | Language, privacy policy, city, calculation method, permissions and a sound check on first launch |
-| 🧪 **Test Lab** | See whether the next alert is set, and try every alert, from **Settings → More** |
+## Features
 
----
+**Prayer times**
+- Times for the exact coordinates of your city, from the [Aladhan API](https://aladhan.com/prayer-times-api)
+- 23 calculation methods, picked by country or by hand, and a minute adjustment for each prayer
+- Offline search in about 69,000 cities, by English name and, for many of them, by Arabic name
+- The next 30 days are stored, so the times stay right without internet
+- Clear notices when there is no internet, or when the TV's date or time zone is wrong
 
-## 🛠️ Tech Stack
+**Adhan and reminders**
+- A full-screen adhan at prayer time, and one reminder 15 minutes before it
+- A sound for each prayer: full adhan, short tone, silent, or your own recording
+- An iqama countdown and alert, with the minutes you set for each prayer
+- Imsak and iftar times in Ramadan, and a reminder before the Friday prayer
+- Alarms that are set again after a restart, an app update or a clock change
 
-- **Architecture:** MVVM + Repository Pattern
-- **Dependency Injection:** Hilt (Dagger)
-- **UI Framework:** Jetpack Compose + [LavaLampCompose](https://github.com/amjad-awad-allah/LavaLampCompose)
-- **Storage:** Jetpack DataStore (Preferences)
-- **Async:** Kotlin Coroutines & Flow
-- **Network:** Retrofit + Gson (Aladhan API)
-- **Alarms:** AlarmManager with `setAlarmClock` for the Adhan and its reminder, and `setExactAndAllowWhileIdle` for the iqama, the Friday reminder and a silent alarm that gets a TV in standby ready
-- **Adhan Playback:** Foreground service with audio focus
-- **Daily Refresh:** WorkManager
-- **Screensaver:** `DreamService` drawn with Compose
+**Display**
+- A display mode with the clock, Gregorian and Hijri dates, countdown and prayer times
+- The same picture as a TV screensaver
+- Silent adhkar for the time of day: after the adhan, morning, evening and general
+- Content that moves slightly every minute, to help prevent burn-in
 
----
+## LavaLamp background
 
-## 🚀 Getting Started
+The moving liquid behind every main screen is drawn by **[LavaLamp for Jetpack Compose](https://github.com/amjad-awad-allah/LavaLampCompose)**, an open-source library by the same author. Its blobs rise, melt together and part again.
 
-### Prerequisites
-- Android Studio Ladybug or newer
-- JDK 17
-- Android TV 7.0+ (API 24) device or emulator
+Adhan TV adapts it to the TV:
 
-### Run Unit Tests
+- **Colors:** its own palette of turquoise, blue, violet, rose and amber
+- **Motion:** blobs take turns gathering and parting, so they never end as one lump
+- **Performance:** a smaller canvas stretched to the screen, and fewer blobs at 30 frames a second on devices with little memory
+- **Choice:** full, balanced, or a still background, under **Settings → Language & Display**
+
+See [`AppBackground.kt`](app/src/main/java/com/amjad/mawaqeeti/ui/components/AppBackground.kt) for the setup, and the [library's page](https://github.com/amjad-awad-allah/LavaLampCompose) to use it in your own app.
+
+## Getting started
+
+You need Android Studio Ladybug or newer, JDK 17, and a TV or emulator with Android TV 7.0 (API 24) or newer.
+
+```bash
+git clone https://github.com/amjad-awad-allah/mawaqeeti.git
+cd mawaqeeti
+./gradlew installDebug
+```
+
+Run the unit tests with:
+
 ```bash
 ./gradlew :app:testDebugUnitTest
 ```
 
-### Install on a TV
-```bash
-./gradlew installDebug
-```
+**On Windows**, turn on network (ADB) debugging on the TV and run `run-on-tv.bat`. It finds the devices on your network, builds and installs the app, and grants the permissions that some TVs have no settings page for. It needs the Android SDK, which Android Studio downloads on first launch.
 
-### Install on a TV from Windows
-Turn on network (ADB) debugging on the TV, then run `run-on-tv.bat` from the project folder. It lists the devices on your network, builds and installs the app on the one you choose, and grants the permissions that some TVs have no settings page for. It needs the Android SDK, which Android Studio downloads on first launch.
+## TV setup
 
----
+The welcome screen asks for what the app needs. TVs differ, so these details can help:
 
-## 📱 Language Support
+| Topic | What to know |
+|---|---|
+| **Full-screen adhan** | Allow **Display over other apps**. Without it, Android 10 and newer keep the adhan screen from opening by itself. |
+| **Standby** | The adhan turns a sleeping TV on; reminders and the iqama do not. Confirmed on a TCL TV with Android 12; other models may differ. A TV that is fully off cannot be woken by an app. |
+| **After a power cut** | The app comes back about a minute after the TV starts. TCL TVs need **Allow app to auto-start** and **Allow app associative start**. |
+| **Screensaver** | Choose Adhan TV in the TV's screensaver settings. If the TV does not offer that, let the display mode open by itself after 5, 10 or 30 minutes, under **Settings → Language & Display**. |
+| **Kids' profile** | There is no adhan while a Google TV kids' profile is open, because Google TV suspends the app. |
 
-The app starts in your device language (Arabic or English). Switch between **English** and **Arabic** from **Settings → Language & Display**.  
-The app automatically applies the correct text direction:
-- **English** → Left-to-Right (LTR)
-- **Arabic** → Right-to-Left (RTL)
+To check the alerts on your TV, open the test lab under **Settings → More**.
 
----
+## Built with
 
-## 📺 Android TV Notes
+| Area | Technology |
+|---|---|
+| UI | Jetpack Compose, [LavaLamp](https://github.com/amjad-awad-allah/LavaLampCompose) |
+| Architecture | MVVM with repositories, Hilt, Coroutines and Flow |
+| Data | Retrofit, Gson, Jetpack DataStore |
+| Alerts | AlarmManager, a foreground service with audio focus, WorkManager for the daily refresh |
+| Screensaver | `DreamService` drawn with Compose |
 
-### Full-screen Adhan
-For the full-screen Adhan to appear automatically on TV, grant the **"Display over other apps"** permission when prompted on first launch. Without this, Android 10 and newer restrict opening the screen from the background.
+## Privacy and data sources
 
-### Waking from standby
-At prayer time the Adhan turns a sleeping TV on. Reminders and the iqama do not. This has been confirmed on a TCL TV with Android 12; other models may differ. A TV that is fully powered off cannot be woken by an app.
-
-### Always running
-The app stays running in the background, so that the TV does not miss an Adhan. After a power cut it comes back by itself, about a minute after the TV has started. TCL TVs need two switches for this, **"Allow app to auto-start"** and **"Allow app associative start"**. The app asks for them, and `run-on-tv.bat` sets them.
-
-### Kids' profile
-While a Google TV kids' profile is open, there is no Adhan, because Google TV suspends the app.
-
-### Screensaver
-Open **Settings → Language & Display → TV Screensaver** and choose Adhan TV in the TV's screensaver settings. Some TVs do not allow other screensavers. On those, let the display mode open by itself instead, from the same page of the settings. For testing, you can also run `run-on-tv.bat` once. If the TV accepts the permission it grants, a switch appears in the same place.
-
----
-
-## 🌐 Internet & Data
-
-The app shows its privacy policy on first launch and continues only once you accept it. You can read it again under **Settings → More**. There are no accounts, ads or usage statistics.
-
-Prayer times are fetched from the internet and stored. When there is no connection, the app keeps using the last stored times, and tells you when they were last updated and how far off they may be. The times of the next 30 days are stored and renewed every day, so they stay right during an outage. A new city or method needs internet.
+The app shows its privacy policy on first launch and continues only once you accept it. Location is optional, approximate, and asked for only when you use it.
 
 - **Prayer times:** [Aladhan API](https://aladhan.com/prayer-times-api)
 - **Location from the internet:** [ipwho.is](https://ipwho.is/), only when you ask for your location and the TV does not know it
-- **City data:** [GeoNames](https://www.geonames.org/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and adapted for this app
+- **Cities:** [GeoNames](https://www.geonames.org/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and adapted for this app
+
+## Contributing
+
+Pull requests are welcome. For larger changes, please open an issue first.
 
 ---
 
-## 🤝 Contributing
+<div align="center">
 
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+Built with ❤️ by <a href="https://github.com/amjad-awad-allah"><b>Amjad</b></a>. May it never let you miss a prayer. 🤲
 
----
-
-*Built with ❤️ by **Amjad** — may it never let you miss a prayer.* 🤲
+</div>
