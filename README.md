@@ -5,7 +5,7 @@
 **Prayer times, a full-screen adhan and a living display for Android TV.**
 
 ![Android TV 7.0+](https://img.shields.io/badge/Android%20TV-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
 [![Background: LavaLamp](https://img.shields.io/badge/Background-LavaLamp-DB2777)](https://github.com/amjad-awad-allah/LavaLampCompose)
 ![Languages: English and Arabic](https://img.shields.io/badge/Languages-English%20%7C%20Arabic-E08A1E)
@@ -62,8 +62,8 @@ The moving liquid behind every main screen is drawn by **[LavaLamp for Jetpack C
 Adhan TV adapts it to the TV:
 
 - **Colors:** its own palette of turquoise, blue, violet, rose and amber
-- **Motion:** blobs take turns gathering and parting, so they never end as one lump
-- **Performance:** a smaller canvas stretched to the screen, and fewer blobs at 30 frames a second on devices with little memory
+- **Motion:** a calm rise, in which some blobs meet and melt together while others stay alone
+- **Performance:** drawn at half the resolution, and with fewer blobs at 30 frames a second on devices with little memory
 - **Choice:** full, balanced, or a still background, under **Settings → Language & Display**
 
 See [`AppBackground.kt`](app/src/main/java/com/amjad/mawaqeeti/ui/components/AppBackground.kt) for the setup, and the [library's page](https://github.com/amjad-awad-allah/LavaLampCompose) to use it in your own app.

@@ -23,10 +23,6 @@
          screensaver on TVs whose settings have no page for that -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
-    <!-- LavaLamp asks for the microphone for an effect this app does not use. Keeping it would
-         also hide the app from TVs without a microphone on Google Play. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
-
     <!-- Lets AppPermissions check which settings pages this device has, and the settings whether
          it has a file picker -->
     <queries>

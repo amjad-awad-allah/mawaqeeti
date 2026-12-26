@@ -4,10 +4,10 @@ coreKtx = "1.15.0"
 junit = "4.13.2"
 lifecycleRuntimeKtx = "2.8.7"
 activityCompose = "1.9.3"
-kotlin = "2.0.21"
-ksp = "2.0.21-1.0.28"
-composeBom = "2024.10.01"
-hilt = "2.51.1"
+kotlin = "2.2.10"
+ksp = "2.2.10-2.0.2"
+composeBom = "2025.02.00"
+hilt = "2.57.1"
 retrofit = "2.11.0"
 datastore = "1.1.1"
 work = "2.10.0"
@@ -51,7 +51,7 @@ work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version
 navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigation" }
 
 # LavaLamp
-lavalamp = { group = "com.github.amjad-awad-allah", name = "LavaLampCompose", version = "2.6.0" }
+lavalamp = { group = "io.github.amjad-awad-allah", name = "LavaLampCompose", version = "3.3.0" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

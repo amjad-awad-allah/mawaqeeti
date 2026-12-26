@@ -47,6 +47,8 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        // Annotations such as @ApplicationContext keep working as before, without a warning for each
+        freeCompilerArgs.add("-Xannotation-default-target=param-property")
     }
 }
 
