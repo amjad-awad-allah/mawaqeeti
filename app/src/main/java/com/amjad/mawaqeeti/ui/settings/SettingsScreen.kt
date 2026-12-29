@@ -407,4 +407,5 @@ private fun MoreSettings(onTestClick: () -> Unit, onPolicyClick: () -> Unit) {
     )
     ActionRow(stringResource(R.string.privacy_policy), onPolicyClick, leading = { Icon(Icons.Default.PrivacyTip, null) })
     Note(stringResource(R.string.data_sources))
+    Note(stringResource(R.string.adhan_credit))
 }

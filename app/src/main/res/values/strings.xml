@@ -185,6 +185,7 @@
     <string name="mode_still">Still background (for slower TVs)</string>
     <string name="test_lab_sub">Try the alerts and the adhan</string>
     <string name="data_sources">City data: GeoNames.org (CC BY 4.0). Prayer times: Aladhan.com.</string>
+    <string name="adhan_credit">Adhan: Sheikh Nasser Al Qatami, from his official channel, youtube.com/watch?v=tANcNdcM2VE. Licence: CC BY 4.0 (creativecommons.org/licenses/by/4.0). Shortened and converted to MP3.</string>
     <string name="bg_mode_dark">Dark</string>
     <string name="welcome_permissions">Let the adhan work on time</string>
     <string name="welcome_permissions_text">Allow each of these once. The adhan may not work properly without them.</string>

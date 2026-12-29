@@ -191,6 +191,7 @@
     <string name="mode_still">خلفية ثابتة (للأجهزة الأبطأ)</string>
     <string name="test_lab_sub">تجربة التنبيهات والأذان</string>
     <string name="data_sources">بيانات المدن من GeoNames.org برخصة CC BY 4.0، والمواقيت من Aladhan.com</string>
+    <string name="adhan_credit">الأذان بصوت الشيخ ناصر القطامي، من قناته الرسمية: youtube.com/watch?v=tANcNdcM2VE. الترخيص: CC BY 4.0 (creativecommons.org/licenses/by/4.0). قُصّ أوله وحُوّل إلى MP3.</string>
     <string name="bg_mode_dark">داكن</string>
     <string name="welcome_permissions">ليعمل الأذان في وقته</string>
     <string name="welcome_permissions_text">اسمح بكل واحد من هذه مرة واحدة. قد لا يعمل الأذان جيداً بدونها.</string>

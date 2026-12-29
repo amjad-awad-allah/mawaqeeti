@@ -116,6 +116,7 @@ The app shows its privacy policy on first launch and continues only once you acc
 
 - **Prayer times:** [Aladhan API](https://aladhan.com/prayer-times-api)
 - **Location from the internet:** [ipwho.is](https://ipwho.is/), only when you ask for your location and the TV does not know it
+- **Adhan:** [«أذان يلملم شتات قلبك بالأداء الذي لا ينسى للشيخ ناصر القطامي»](https://www.youtube.com/watch?v=tANcNdcM2VE) by Sheikh Nasser Al Qatami, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shortened and converted to MP3
 - **Cities:** [GeoNames](https://www.geonames.org/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and adapted for this app
 
 ## Contributing
