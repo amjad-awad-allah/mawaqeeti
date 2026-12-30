@@ -48,7 +48,7 @@ fun DhikrCard(now: DhikrNow, modifier: Modifier = Modifier) {
 private fun DhikrText(kind: DhikrKind, dhikr: Dhikr) {
     val isArabic = LocalConfiguration.current.locales[0].language == "ar"
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 8.dp),
+        Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CardText(stringResource(kind.title), 15.dp, Accent, FontWeight.Bold)
@@ -83,7 +83,7 @@ private fun arabicSize(text: String, withTranslation: Boolean): Dp {
     return when {
         letters <= 45 -> if (withTranslation) 26.dp else 32.dp
         letters <= 85 -> if (withTranslation) 20.dp else 26.dp
-        else -> if (withTranslation) 15.dp else 23.dp
+        else -> if (withTranslation) 15.dp else 22.dp
     }
 }
 

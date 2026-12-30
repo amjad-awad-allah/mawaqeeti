@@ -19,10 +19,6 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
-    <!-- Only a computer can allow it (run-on-tv.bat does). Then the app can make itself the
-         screensaver on TVs whose settings have no page for that -->
-    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
-
     <!-- Lets AppPermissions check which settings pages this device has, and the settings whether
          it has a file picker -->
     <queries>

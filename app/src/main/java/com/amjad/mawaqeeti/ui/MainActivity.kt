@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import com.amjad.mawaqeeti.BuildConfig
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.ui.theme.Accent
@@ -27,11 +28,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -50,6 +49,7 @@ import com.amjad.mawaqeeti.ui.splash.SplashScreen
 import com.amjad.mawaqeeti.ui.theme.ThemeMawaqeeti
 import com.amjad.mawaqeeti.ui.test.TestScreen
 import com.amjad.mawaqeeti.ui.dashboard.DashboardScreen
+import com.amjad.mawaqeeti.ui.welcome.PermissionHelp
 import com.amjad.mawaqeeti.ui.welcome.WelcomeScreen
 import com.amjad.mawaqeeti.ui.welcome.permissionText
 import com.amjad.mawaqeeti.ui.welcome.showUnsupported
@@ -208,23 +208,16 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     fun PermissionDialog(permission: AppPermission, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-        val (title, description) = permissionText(permission)
         AlertDialog(
             onDismissRequest = onDismiss,
             title = {
                 Text(
-                    stringResource(title),
+                    stringResource(permissionText(permission).first),
                     color = Accent,
                     fontWeight = FontWeight.Bold
                 )
             },
-            text = {
-                Text(
-                    stringResource(description),
-                    color = Color.White.copy(alpha = 0.8f),
-                    lineHeight = 24.sp
-                )
-            },
+            text = { PermissionHelp(permission) },
             confirmButton = {
                 TextAction(stringResource(R.string.permission_dialog_confirm), onConfirm, Modifier.initialFocus())
             },
@@ -298,7 +291,7 @@ fun MawaqeetiNavigation(
             }
         }
         composable("policy") { PolicyReadScreen(onBack = leave("policy")) }
-        composable("test_screen") { TestScreen(onBack = leave("test_screen")) }
+        if (BuildConfig.DEBUG) composable("test_screen") { TestScreen(onBack = leave("test_screen")) }
         composable("dashboard") { DashboardScreen(onBack = leave("dashboard")) }
     }
 }

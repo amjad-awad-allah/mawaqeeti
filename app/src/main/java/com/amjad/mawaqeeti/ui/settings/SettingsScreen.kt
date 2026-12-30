@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.amjad.mawaqeeti.BuildConfig
 import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.AdhanSound
 import com.amjad.mawaqeeti.data.model.DhikrKind
@@ -176,23 +177,22 @@ private fun LocationSettings(state: SettingsState, viewModel: SettingsViewModel,
     MethodChoices(state) { viewModel.setMethod(it) }
 }
 
-/** @param focusCurrent puts the remote on the current choice, for the welcome screen. */
 @Composable
-fun MethodChoices(state: SettingsState, focusCurrent: Boolean = false, onChoose: (Int) -> Unit) {
-    val automatic = stringResource(CalculationMethods.nameOf(CalculationMethods.forCountry(state.countryCode)))
-    ChoiceRow(
-        stringResource(R.string.method_auto, automatic),
-        selected = state.method == CalculationMethods.AUTO,
-        onClick = { onChoose(CalculationMethods.AUTO) },
-        modifier = if (focusCurrent && state.method == CalculationMethods.AUTO) Modifier.initialFocus() else Modifier
-    )
-    CalculationMethods.names.forEach { (id, name) ->
-        ChoiceRow(
-            stringResource(name), selected = state.method == id, onClick = { onChoose(id) },
-            modifier = if (focusCurrent && state.method == id) Modifier.initialFocus() else Modifier
-        )
+fun MethodChoices(state: SettingsState, onChoose: (Int) -> Unit) {
+    (listOf(CalculationMethods.AUTO) + CalculationMethods.names.map { (id, _) -> id }).forEach { id ->
+        ChoiceRow(methodName(id, state.countryCode), selected = state.method == id, onClick = { onChoose(id) })
     }
 }
+
+/** The automatic one also says which method that is in this country. */
+@Composable
+fun methodName(method: Int, countryCode: String?): String =
+    if (method == CalculationMethods.AUTO) {
+        stringResource(
+            R.string.method_auto,
+            stringResource(CalculationMethods.nameOf(CalculationMethods.forCountry(countryCode)))
+        )
+    } else stringResource(CalculationMethods.nameOf(method))
 
 @Composable
 private fun AdhanSettings(state: SettingsState, viewModel: SettingsViewModel) {
@@ -401,11 +401,13 @@ private fun ScreensaverSettings() {
 
 @Composable
 private fun MoreSettings(onTestClick: () -> Unit, onPolicyClick: () -> Unit) {
-    ActionRow(
+    // Not in the store version
+    if (BuildConfig.DEBUG) ActionRow(
         stringResource(R.string.test_lab_title), onTestClick,
         subtitle = stringResource(R.string.test_lab_sub), leading = { Icon(Icons.Default.BugReport, null) }
     )
     ActionRow(stringResource(R.string.privacy_policy), onPolicyClick, leading = { Icon(Icons.Default.PrivacyTip, null) })
     Note(stringResource(R.string.data_sources))
     Note(stringResource(R.string.adhan_credit))
+    Note(stringResource(R.string.chime_credit))
 }

@@ -8,3 +8,9 @@
 .externalNativeBuild
 .cxx
 .kotlin
+
+# Signed builds from Android Studio, and signing keys: this repository is public
+/app/release/
+*.jks
+*.keystore
+keystore.properties

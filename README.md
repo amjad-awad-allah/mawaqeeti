@@ -98,7 +98,7 @@ The welcome screen asks for what the app needs. TVs differ, so these details can
 | **Screensaver** | Choose Adhan TV in the TV's screensaver settings. If the TV does not offer that, let the display mode open by itself after 5, 10 or 30 minutes, under **Settings → Language & Display**. |
 | **Kids' profile** | There is no adhan while a Google TV kids' profile is open, because Google TV suspends the app. |
 
-To check the alerts on your TV, open the test lab under **Settings → More**.
+To check the alerts on your TV, install it with `run-on-tv.bat` and open the test lab under **Settings → More**. The store version does not have it.
 
 ## Built with
 
@@ -117,6 +117,7 @@ The app shows its privacy policy on first launch and continues only once you acc
 - **Prayer times:** [Aladhan API](https://aladhan.com/prayer-times-api)
 - **Location from the internet:** [ipwho.is](https://ipwho.is/), only when you ask for your location and the TV does not know it
 - **Adhan:** [«أذان يلملم شتات قلبك بالأداء الذي لا ينسى للشيخ ناصر القطامي»](https://www.youtube.com/watch?v=tANcNdcM2VE) by Sheikh Nasser Al Qatami, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shortened and converted to MP3
+- **Reminder tone:** [Notification Chime](https://freesound.org/people/sirkoto51/sounds/449547/) by sirkoto51, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to MP3 and made quieter
 - **Cities:** [GeoNames](https://www.geonames.org/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and adapted for this app
 
 ## Contributing

@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -30,6 +31,9 @@ import com.amjad.mawaqeeti.util.LocaleUtils
 import com.amjad.mawaqeeti.util.hijriDateText
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+
+/** The height of a line of digits, as a part of the font size. */
+private const val CLOCK_LINE = 1.2f
 
 /**
  * The clock, dates, countdown, dhikr and times. The display mode and the screensaver both show it.
@@ -77,13 +81,19 @@ fun PrayerDisplay(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.Start
             ) {
-                Text(
-                    text = now.format(timeFormatter),
-                    fontSize = clockSize,
-                    fontWeight = FontWeight.Black,
-                    color = Color.White,
-                    lineHeight = clockSize
-                )
+                // Gets the height that the rest leaves. Newer Android versions draw Arabic lines
+                // higher, and the dhikr card would otherwise lose its last line
+                BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                    val fitting = with(LocalDensity.current) { (maxHeight / CLOCK_LINE).toSp() }
+                    val size = if (fitting < clockSize) fitting else clockSize
+                    Text(
+                        text = now.format(timeFormatter),
+                        fontSize = size,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White,
+                        lineHeight = size
+                    )
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = now.format(dateFormatter),

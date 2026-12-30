@@ -38,10 +38,13 @@
     <string name="minutes_format">%1$s%2$s د</string>
 
     <!-- Permission Dialog -->
-    <string name="permission_dialog_title">تصريح التنبيه التلقائي 🕌</string>
-    <string name="permission_dialog_desc">لكي يتمكن التطبيق من رفع الأذان وعرض المواقيت تلقائياً حتى أثناء استخدامك لتطبيقات أخرى، نحتاج منك السماح بـ \'الظهور فوق التطبيقات\'.\n\nهذا يضمن عدم تفويت أي صلاة بإذن الله.</string>
-    <string name="permission_dialog_confirm">اذهب للإعدادات ✅</string>
+    <string name="permission_dialog_title">تصريح الظهور فوق التطبيقات</string>
+    <string name="permission_dialog_desc">ليظهر الأذان على الشاشة في وقته حتى وأنت تستخدم تطبيقًا آخر، يحتاج التطبيق إلى إذن «الظهور فوق التطبيقات».</string>
+    <string name="permission_dialog_confirm">فتح الإعدادات</string>
     <string name="permission_dialog_dismiss">ليس الآن</string>
+    <string name="permission_allow">السماح</string>
+    <string name="permission_steps_title">ماذا أفعل؟</string>
+    <string name="permission_steps">1. اضغط زر «%1$s» في الأسفل.\n2. إذا ظهرت قائمة تطبيقات، فاختر منها «أذان التلفاز» (Adhan TV).\n3. فعّل خيار السماح.\n4. اضغط زر الرجوع في جهاز التحكم حتى تعود إلى هنا.</string>
     <string name="permission_unsupported">هذا التلفاز لا يدعم: %1$s. قد لا تظهر بعض التنبيهات أو قد تتأخر.</string>
 
     <!-- Notification Channels & Messages -->
@@ -192,15 +195,18 @@
     <string name="test_lab_sub">تجربة التنبيهات والأذان</string>
     <string name="data_sources">بيانات المدن من GeoNames.org برخصة CC BY 4.0، والمواقيت من Aladhan.com</string>
     <string name="adhan_credit">الأذان بصوت الشيخ ناصر القطامي، من قناته الرسمية: youtube.com/watch?v=tANcNdcM2VE. الترخيص: CC BY 4.0 (creativecommons.org/licenses/by/4.0). قُصّ أوله وحُوّل إلى MP3.</string>
+    <string name="chime_credit">نغمة التذكير: «Notification Chime» من sirkoto51، المصدر: freesound.org/people/sirkoto51/sounds/449547. الترخيص: CC BY 4.0 (creativecommons.org/licenses/by/4.0). حُوّلت إلى MP3 وخُفّض صوتها.</string>
     <string name="bg_mode_dark">داكن</string>
     <string name="welcome_permissions">ليعمل الأذان في وقته</string>
-    <string name="welcome_permissions_text">اسمح بكل واحد من هذه مرة واحدة. قد لا يعمل الأذان جيداً بدونها.</string>
+    <string name="welcome_permissions_text">يكفي أن تسمح بهذا مرة واحدة. قد لا يعمل الأذان جيدًا بدونه.</string>
     <string name="welcome_permissions_done">كل التصاريح المطلوبة مفعّلة.</string>
     <string name="welcome_sound">جرّب صوت الأذان</string>
     <string name="welcome_sound_text">تأكد أن مستوى صوت الجهاز يناسبك.</string>
     <string name="welcome_finish">ابدأ</string>
     <string name="next">التالي</string>
     <string name="welcome_method_text">الخيار التلقائي مناسب لأغلب الناس. يمكنك تغييره لاحقاً من الإعدادات.</string>
+    <string name="welcome_method_current">الطريقة المحددة الآن: %1$s</string>
+    <string name="welcome_method_other">أو انزل واختر طريقة أخرى:</string>
     <string name="get_current_location_sub">اختياري. يبحث عن أقرب مدينة من موقع الجهاز التقريبي. وإن لم يتوفر، تقدّره خدمة ipwho.is من عنوان الإنترنت (IP).</string>
     <string name="screensaver_use">استخدام أذان التلفاز كشاشة توقف</string>
     <string name="screensaver_use_sub">عند إيقافه تعود شاشة التوقف السابقة.</string>
@@ -221,8 +227,8 @@
     <!-- Privacy policy. Raise PRIVACY_POLICY_VERSION when it changes in a way that matters -->
     <string name="policy_title">سياسة الخصوصية لتطبيق أذان التلفاز</string>
     <string name="privacy_policy">سياسة الخصوصية</string>
-    <string name="policy_hint_consent">اضغط السهم السفلي للقراءة. الأزرار في آخر الصفحة.</string>
-    <string name="policy_hint_read">اضغط السهم السفلي للقراءة.</string>
+    <string name="policy_hint_consent">اضغط السهم السفلي لمتابعة القراءة، ثم للوصول إلى الأزرار.</string>
+    <string name="policy_hint_read">اضغط السهم السفلي لمتابعة القراءة.</string>
     <string name="policy_accept">أوافق وأتابع</string>
     <string name="policy_decline">لا أوافق، إغلاق</string>
     <string name="policy_device_title">ما يبقى على هذا الجهاز</string>

@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -22,6 +23,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -36,7 +39,10 @@ import com.amjad.mawaqeeti.ui.city.CityPickerScreen
 import com.amjad.mawaqeeti.ui.components.*
 import com.amjad.mawaqeeti.ui.policy.PolicyContent
 import com.amjad.mawaqeeti.ui.settings.MethodChoices
+import com.amjad.mawaqeeti.ui.settings.SettingsState
 import com.amjad.mawaqeeti.ui.settings.SettingsViewModel
+import com.amjad.mawaqeeti.ui.settings.methodName
+import com.amjad.mawaqeeti.ui.theme.Accent
 import com.amjad.mawaqeeti.ui.theme.Night
 import com.amjad.mawaqeeti.util.AppPermission
 import com.amjad.mawaqeeti.util.AppPermissions
@@ -75,14 +81,7 @@ fun WelcomeScreen(
                 onAccept = { viewModel.acceptPolicy { step = WelcomeStep.CITY } }, onDecline = onDecline
             )
             WelcomeStep.CITY -> CityPickerScreen(onBack = null, onSaved = { step = WelcomeStep.METHOD })
-            WelcomeStep.METHOD -> StepLayout(
-                stringResource(R.string.calculation_method), stringResource(R.string.welcome_method_text)
-            ) {
-                MethodChoices(state, focusCurrent = true) { method ->
-                    viewModel.setMethod(method)
-                    step = WelcomeStep.PERMISSIONS
-                }
-            }
+            WelcomeStep.METHOD -> MethodStep(state, viewModel::setMethod) { step = WelcomeStep.PERMISSIONS }
             WelcomeStep.PERMISSIONS -> PermissionsStep { step = WelcomeStep.SOUND }
             WelcomeStep.SOUND -> SoundStep(
                 onPlay = { viewModel.playAdhan("Dhuhr") },
@@ -101,17 +100,22 @@ private fun StepLayout(title: String, text: String, content: @Composable ColumnS
                 .padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text, Modifier.padding(top = 8.dp, bottom = 20.dp),
-                color = Color.White.copy(alpha = 0.75f), fontSize = 17.sp, textAlign = TextAlign.Center
-            )
+            StepTitle(title, text)
             content()
         }
     }
+}
+
+@Composable
+private fun StepTitle(title: String, text: String) {
+    Text(
+        title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center
+    )
+    Text(
+        text, Modifier.padding(top = 8.dp, bottom = 16.dp),
+        color = Color.White.copy(alpha = 0.75f), fontSize = 17.sp, textAlign = TextAlign.Center
+    )
 }
 
 /** In both languages, because the right one is not known yet. */
@@ -129,6 +133,43 @@ private fun LanguageStep(current: String, onChosen: (String) -> Unit) {
     }
 }
 
+/**
+ * One method is always chosen already, so the remote starts on the button that goes on with it.
+ * Only the list scrolls: the chosen method and the button stay in sight.
+ */
+@Composable
+private fun MethodStep(state: SettingsState, onChoose: (Int) -> Unit, onNext: () -> Unit) {
+    val nextButton = remember { FocusRequester() }
+    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = 640.dp).padding(horizontal = 24.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            StepTitle(stringResource(R.string.calculation_method), stringResource(R.string.welcome_method_text))
+            Text(
+                stringResource(R.string.welcome_method_current, methodName(state.method, state.countryCode)),
+                Modifier.padding(bottom = 8.dp),
+                color = Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
+            )
+            TextAction(
+                stringResource(R.string.next), onNext,
+                Modifier.focusRequester(nextButton).initialFocus(), fontSize = 20
+            )
+            Text(
+                stringResource(R.string.welcome_method_other), Modifier.padding(top = 12.dp, bottom = 4.dp),
+                color = Color.White.copy(alpha = 0.75f), fontSize = 16.sp
+            )
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                MethodChoices(state) { method ->
+                    onChoose(method)
+                    nextButton.requestFocus()
+                }
+            }
+        }
+    }
+}
+
+/** One permission at a time, each with what to do and a button that opens the page for it. */
 @Composable
 private fun PermissionsStep(onNext: () -> Unit) {
     val context = LocalContext.current
@@ -143,6 +184,7 @@ private fun PermissionsStep(onNext: () -> Unit) {
     fun canExplain() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
     var couldExplainBefore by rememberSaveable { mutableStateOf(false) }
+    var skipped by rememberSaveable { mutableStateOf(listOf<AppPermission>()) }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         missing = AppPermissions.missing(context)
         // Refused twice: Android no longer shows its dialog, so only the settings page is left
@@ -151,31 +193,69 @@ private fun PermissionsStep(onNext: () -> Unit) {
         }
     }
 
+    val permission = missing.firstOrNull { it !in skipped }
+    val allSkipped = permission == null && missing.isNotEmpty()
+    LaunchedEffect(allSkipped) { if (allSkipped) onNext() }
+
     StepLayout(
         stringResource(R.string.welcome_permissions),
         stringResource(if (missing.isEmpty()) R.string.welcome_permissions_done else R.string.welcome_permissions_text)
     ) {
-        missing.forEachIndexed { index, permission ->
-            val (title, description) = permissionText(permission)
-            ActionRow(
-                stringResource(title),
+        if (permission == null) {
+            TextAction(stringResource(R.string.next), onNext, Modifier.initialFocus(), fontSize = 20)
+            return@StepLayout
+        }
+        val asksInDialog = permission == AppPermission.NOTIFICATIONS
+        Column(
+            Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(16.dp))
+                .padding(horizontal = 24.dp, vertical = 16.dp)
+        ) {
+            Text(
+                stringResource(permissionText(permission).first), Modifier.padding(bottom = 6.dp),
+                color = Accent, fontSize = 20.sp, fontWeight = FontWeight.Bold
+            )
+            PermissionHelp(permission)
+        }
+        Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            TextAction(
+                stringResource(if (asksInDialog) R.string.permission_allow else R.string.permission_dialog_confirm),
                 {
-                    if (permission == AppPermission.NOTIFICATIONS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    if (asksInDialog && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         couldExplainBefore = canExplain()
                         notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else if (!AppPermissions.openSettings(context, permission)) {
                         showUnsupported(context, permission)
+                        skipped = skipped + permission
                     }
                 },
-                if (index == 0) Modifier.initialFocus(permission) else Modifier,
-                subtitle = stringResource(description)
+                Modifier.initialFocus(permission), fontSize = 20
+            )
+            TextAction(
+                stringResource(R.string.permission_dialog_dismiss), { skipped = skipped + permission }, fontSize = 20
             )
         }
-        Spacer(Modifier.height(16.dp))
-        TextAction(
-            stringResource(R.string.next), onNext,
-            if (missing.isEmpty()) Modifier.initialFocus() else Modifier, fontSize = 20
+    }
+}
+
+/** Why the app needs [permission], and what to press on the settings page where the user allows it. */
+@Composable
+fun PermissionHelp(permission: AppPermission) {
+    Column {
+        Text(
+            stringResource(permissionText(permission).second),
+            color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp, lineHeight = 24.sp
         )
+        // Notifications have a dialog instead of a page, and the text for TCL TVs has its own steps
+        if (permission != AppPermission.NOTIFICATIONS && permission != AppPermission.AUTO_START) {
+            Text(
+                stringResource(R.string.permission_steps_title), Modifier.padding(top = 10.dp),
+                color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold
+            )
+            Text(
+                stringResource(R.string.permission_steps, stringResource(R.string.permission_dialog_confirm)),
+                color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp, lineHeight = 26.sp
+            )
+        }
     }
 }
 
