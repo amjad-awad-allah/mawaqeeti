@@ -24,6 +24,7 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.amjad.mawaqeeti.R
@@ -45,9 +46,13 @@ private val SECTIONS = listOf(
 /** Asks for consent. Only the accept button gives it; leaving in any other way does not. */
 @Composable
 fun PolicyContent(onAccept: () -> Unit, onDecline: () -> Unit) = PolicyText(stringResource(R.string.policy_hint_consent)) { first ->
-    TextAction(stringResource(R.string.policy_accept), onAccept, first, fontSize = 20)
-    TextAction(stringResource(R.string.policy_decline), onDecline, fontSize = 20)
+    TextAction(stringResource(R.string.policy_accept), onAccept, first, fontSize = buttonSize())
+    TextAction(stringResource(R.string.policy_decline), onDecline, fontSize = buttonSize())
 }
+
+/** The longer text still fits on a narrow phone with large letters. */
+@Composable
+private fun buttonSize(): Int = if (isPhone()) 16 else 20
 
 /** To read again from the settings. */
 @Composable
@@ -65,13 +70,15 @@ fun PolicyReadScreen(onBack: () -> Unit) = Box(Modifier.fillMaxSize().background
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun PolicyText(hint: String, buttons: @Composable RowScope.(first: Modifier) -> Unit) {
+private fun PolicyText(hint: String, buttons: @Composable (first: Modifier) -> Unit) {
     val firstButton = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 780.dp).padding(horizontal = 24.dp, vertical = 28.dp)) {
             Text(
                 stringResource(R.string.policy_title),
-                color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold
+                color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold,
+                // Takes two lines on a phone
+                lineHeight = if (isPhone()) 38.sp else TextUnit.Unspecified
             )
             Text(hint, Modifier.padding(top = 4.dp, bottom = 12.dp), color = Accent, fontSize = 16.sp)
             ReadingArea(Modifier.weight(1f).fillMaxWidth()) {
@@ -83,11 +90,10 @@ private fun PolicyText(hint: String, buttons: @Composable RowScope.(first: Modif
                     )
                 }
             }
-            Row(
+            ButtonRow(
                 Modifier.padding(top = 12.dp).align(Alignment.CenterHorizontally)
                     .focusProperties { enter = { firstButton } }
-                    .focusGroup(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    .focusGroup()
             ) { buttons(Modifier.focusRequester(firstButton)) }
         }
     }

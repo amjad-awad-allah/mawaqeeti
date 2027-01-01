@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -110,6 +111,7 @@ private fun StepLayout(title: String, text: String, content: @Composable ColumnS
 private fun StepTitle(title: String, text: String) {
     Text(
         title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold,
+        lineHeight = if (isPhone()) 40.sp else TextUnit.Unspecified, // takes two lines on a phone
         textAlign = TextAlign.Center
     )
     Text(
@@ -216,7 +218,7 @@ private fun PermissionsStep(onNext: () -> Unit) {
             )
             PermissionHelp(permission)
         }
-        Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        ButtonRow(Modifier.padding(top = 16.dp)) {
             TextAction(
                 stringResource(if (asksInDialog) R.string.permission_allow else R.string.permission_dialog_confirm),
                 {

@@ -2,9 +2,9 @@
 
 # 🕌 Adhan TV · أذان التلفاز
 
-**Prayer times, a full-screen adhan and a living display for Android TV.**
+**Prayer times, a full-screen adhan and a living display for Android TV, with a simple version for phones.**
 
-![Android TV 7.0+](https://img.shields.io/badge/Android%20TV-7.0%2B-3DDC84?logo=android&logoColor=white)
+![Android TV and phones 7.0+](https://img.shields.io/badge/Android%20TV%20%26%20phones-7.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
 [![Background: LavaLamp](https://img.shields.io/badge/Background-LavaLamp-DB2777)](https://github.com/amjad-awad-allah/LavaLampCompose)
@@ -55,6 +55,12 @@ Adhan TV turns the TV in your living room into a prayer clock. It shows today's 
 - Silent adhkar for the time of day: after the adhan, morning, evening and general
 - Content that moves slightly every minute, to help prevent burn-in
 
+**On phones and tablets**
+- One page with the countdown, today's times, the Hijri date and the adhkar, and the same settings
+- The adhan as a notification, and as a full screen while the phone is locked
+- No sound while the phone is on silent or vibrate
+- The display mode and the screensaver are for TVs only
+
 ## LavaLamp background
 
 The moving liquid behind every main screen is drawn by **[LavaLamp for Jetpack Compose](https://github.com/amjad-awad-allah/LavaLampCompose)**, an open-source library by the same author. Its blobs rise, melt together and part again.
@@ -70,7 +76,7 @@ See [`AppBackground.kt`](app/src/main/java/com/amjad/mawaqeeti/ui/components/App
 
 ## Getting started
 
-You need Android Studio Ladybug or newer, JDK 17, and a TV or emulator with Android TV 7.0 (API 24) or newer.
+You need Android Studio Ladybug or newer, JDK 17, and a TV, phone or emulator with Android 7.0 (API 24) or newer.
 
 ```bash
 git clone https://github.com/amjad-awad-allah/mawaqeeti.git

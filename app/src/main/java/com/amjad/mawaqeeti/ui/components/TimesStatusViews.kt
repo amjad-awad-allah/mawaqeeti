@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.amjad.mawaqeeti.R
@@ -92,21 +93,21 @@ fun TimesNoticeView(state: HomeUiState, modifier: Modifier = Modifier) {
 
 /** The iqama countdown, while there is one. */
 @Composable
-fun IqamaView(state: HomeUiState, modifier: Modifier = Modifier, fontSize: Int = 20) {
+fun IqamaView(state: HomeUiState, modifier: Modifier = Modifier, fontSize: Int = 20, align: TextAlign? = null) {
     val iqama = state.iqama ?: return
     val prayer = LocaleUtils.getPrayerDisplayName(LocalContext.current, iqama.prayerKey)
     Text(
         stringResource(R.string.iqama_in, prayer, minutesAndSeconds(iqama.secondsLeft)),
-        modifier, color = Accent, fontSize = fontSize.sp, fontWeight = FontWeight.Bold
+        modifier, color = Accent, fontSize = fontSize.sp, fontWeight = FontWeight.Bold, textAlign = align
     )
 }
 
 @Composable
-fun RamadanView(state: HomeUiState, modifier: Modifier = Modifier, fontSize: Int = 18) {
+fun RamadanView(state: HomeUiState, modifier: Modifier = Modifier, fontSize: Int = 18, align: TextAlign? = null) {
     val times = state.ramadan ?: return
     Text(
         stringResource(R.string.ramadan_times, times.imsak, times.iftar),
-        modifier, color = Color(0xFFFFE3A0), fontSize = fontSize.sp, fontWeight = FontWeight.Bold
+        modifier, color = Color(0xFFFFE3A0), fontSize = fontSize.sp, fontWeight = FontWeight.Bold, textAlign = align
     )
 }
 

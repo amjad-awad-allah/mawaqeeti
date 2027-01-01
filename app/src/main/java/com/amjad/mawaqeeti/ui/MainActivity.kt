@@ -41,6 +41,8 @@ import com.amjad.mawaqeeti.ui.city.CityPickerScreen
 import com.amjad.mawaqeeti.ui.components.KeepScreenOn
 import com.amjad.mawaqeeti.ui.components.TextAction
 import com.amjad.mawaqeeti.ui.components.initialFocus
+import com.amjad.mawaqeeti.ui.components.isPhone
+import com.amjad.mawaqeeti.ui.home.PhoneHomeScreen
 import com.amjad.mawaqeeti.ui.home.TvHomeScreen
 import com.amjad.mawaqeeti.ui.policy.PolicyContent
 import com.amjad.mawaqeeti.ui.policy.PolicyReadScreen
@@ -274,7 +276,8 @@ fun MawaqeetiNavigation(
             )
         }
         composable("home") {
-            TvHomeScreen(openSettings, openCity, openDashboard)
+            if (isPhone()) PhoneHomeScreen(openSettings, openCity)
+            else TvHomeScreen(openSettings, openCity, openDashboard)
         }
         composable("settings") {
             SettingsScreen(

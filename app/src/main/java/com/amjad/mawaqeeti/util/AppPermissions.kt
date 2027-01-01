@@ -43,7 +43,13 @@ object AppPermissions {
     private val AUTO_START_OPS = listOf("android:auto_start", "android:assoc_start")
 
     fun missing(context: Context): List<AppPermission> =
-        AppPermission.entries.filter { isMissing(context, it) }
+        AppPermission.entries.filter { isWanted(context, it) && isMissing(context, it) }
+
+    /** A phone shows the adhan as a notification, and opens its screen only while it is locked. */
+    private fun isWanted(context: Context, permission: AppPermission): Boolean = when (permission) {
+        AppPermission.NOTIFICATIONS, AppPermission.EXACT_ALARM, AppPermission.FULL_SCREEN -> true
+        AppPermission.OVERLAY, AppPermission.WAKE_SCREEN, AppPermission.AUTO_START -> !DeviceUtils.isPhone(context)
+    }
 
     private fun isMissing(context: Context, permission: AppPermission): Boolean {
         return when (permission) {
@@ -57,7 +63,7 @@ object AppPermissions {
             AppPermission.OVERLAY -> !Settings.canDrawOverlays(context)
 
             AppPermission.FULL_SCREEN -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                !Settings.canDrawOverlays(context) &&
+                (DeviceUtils.isPhone(context) || !Settings.canDrawOverlays(context)) &&
                 !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 
             // Asked only where the page exists. Elsewhere run-on-tv.bat allows it.

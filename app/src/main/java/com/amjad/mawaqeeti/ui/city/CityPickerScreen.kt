@@ -9,6 +9,8 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -28,8 +30,10 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -99,6 +103,17 @@ fun CityPickerContent(
     onDetect: () -> Unit
 ) {
     val busy = searchIsShown(state)
+    if (isPhone()) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            PickerTitle(onBack)
+            QueryField(state.query, busy, onQuery)
+            Results(state, onSelect, onDetect, Modifier.weight(1f))
+        }
+        return
+    }
     Row(
         Modifier
             .fillMaxSize()
@@ -163,6 +178,35 @@ private fun searchIsShown(state: CityPickerState): Boolean {
         }
     }
     return shown
+}
+
+/** For phones, which have a good keyboard of their own. */
+@Composable
+private fun QueryField(query: String, busy: Boolean, onQuery: (String) -> Unit) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Its own copy, because the text from the state comes back too late for quick typing
+    var text by rememberSaveable { mutableStateOf(query) }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it; onQuery(it) },
+        placeholder = { Text(stringResource(R.string.search_city_placeholder)) },
+        trailingIcon = if (busy) ({ LoadingDots(Modifier.padding(end = 12.dp), Accent) }) else null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+        textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth(),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Accent,
+            unfocusedBorderColor = Color.White.copy(alpha = 0.4f),
+            cursorColor = Accent,
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White,
+            focusedPlaceholderColor = Color.White.copy(alpha = 0.6f),
+            unfocusedPlaceholderColor = Color.White.copy(alpha = 0.6f)
+        )
+    )
 }
 
 @Composable

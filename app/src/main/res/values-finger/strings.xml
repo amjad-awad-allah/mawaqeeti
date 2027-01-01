@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For phones and tablets, in place of the texts in values that speak of a TV or a remote. See LocaleUtils.applyLanguage -->
+<resources>
+    <string name="enable_adhan_sub">Play the adhan at prayer time. There is no sound while the phone is on silent or vibrate.</string>
+    <string name="permission_steps">1. Press the \"%1$s\" button below.\n2. If a list of apps appears, choose \"Adhan TV\" (أذان التلفاز).\n3. Turn on the switch that allows it.\n4. Go back until you are here again.</string>
+    <string name="permission_unsupported">This device does not support: %1$s. Some alerts may not appear or may be late.</string>
+    <string name="permission_full_screen_desc">Allow full-screen notifications so that the adhan screen can open while the phone is locked.</string>
+    <string name="notice_wrong_clock">The date on this device is wrong, so the times and the adhan are not reliable. Connect to the internet or set the date.</string>
+    <string name="notice_time_zone">The time zone of this device differs from %1$s. If its clock is wrong, so is the adhan. Check the time zone in the device\'s settings, or change the city.</string>
+    <string name="mode_still">Still background (saves battery)</string>
+    <string name="adhkar_hint">A card on the home screen. It changes by itself every 45 seconds and makes no sound.</string>
+    <string name="choose_adhan_file_sub">An audio file from this device</string>
+    <string name="policy_hint_consent">Scroll to read all of it, then choose below.</string>
+    <string name="policy_hint_read">Scroll to read all of it.</string>
+    <string name="policy_delete_text">Clear the app data in the settings of this device, or uninstall the app. This deletes everything the app stored.</string>
+</resources>

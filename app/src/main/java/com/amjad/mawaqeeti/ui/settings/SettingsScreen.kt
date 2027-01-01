@@ -1,6 +1,7 @@
 package com.amjad.mawaqeeti.ui.settings
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -90,10 +91,31 @@ fun SettingsScreen(
     }
 }
 
-/** The list and the chosen group, side by side. */
+/** For phones: the list, and then only the chosen group. */
+@Composable
+private fun PhoneSettingsLayout(onBack: () -> Unit, content: @Composable ColumnScope.(SettingsGroup) -> Unit) {
+    var open by rememberSaveable { mutableStateOf<SettingsGroup?>(null) }
+    BackHandler(enabled = open != null) { open = null }
+    val shown = open
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Header(stringResource(shown?.title ?: R.string.settings_title)) { if (shown == null) onBack() else open = null }
+        key(shown) { // each group starts at its top
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                if (shown != null) content(shown)
+                else SettingsGroup.entries.forEach { GroupRow(it, selected = false, onClick = { open = it }) }
+            }
+        }
+    }
+}
+
+/** On a TV the list and the chosen group are side by side. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun SettingsLayout(onBack: () -> Unit, content: @Composable ColumnScope.(SettingsGroup) -> Unit) {
+    if (isPhone()) {
+        PhoneSettingsLayout(onBack, content)
+        return
+    }
     var shown by rememberSaveable { mutableStateOf(SettingsGroup.LOCATION) }
     // Back from the city screen lands on the group that was open
     val firstShown = remember { shown }
@@ -197,6 +219,7 @@ fun methodName(method: Int, countryCode: String?): String =
 @Composable
 private fun AdhanSettings(state: SettingsState, viewModel: SettingsViewModel) {
     val context = LocalContext.current
+    val isPhone = isPhone()
     val openDocument = remember { ActivityResultContracts.OpenDocument() }
     val picker = rememberLauncherForActivityResult(openDocument) { uri ->
         if (uri != null) {
@@ -226,7 +249,11 @@ private fun AdhanSettings(state: SettingsState, viewModel: SettingsViewModel) {
                 LocaleUtils.getPrayerDisplayName(context, prayer),
                 { viewModel.stopAdhan(); viewModel.nextSound(prayer) },
                 Modifier.weight(1f),
-                trailing = { Text(soundName(sound, state.customAdhanName), fontSize = 15.sp, maxLines = 1) }
+                // A phone is too narrow for both in one line
+                subtitle = if (isPhone) soundName(sound, state.customAdhanName) else null,
+                trailing = if (isPhone) null else ({
+                    Text(soundName(sound, state.customAdhanName), fontSize = 15.sp, maxLines = 1)
+                })
             )
             IconAction(Icons.Default.PlayArrow, stringResource(R.string.play_sound), { viewModel.playAdhan(prayer) })
         }
@@ -346,6 +373,9 @@ private fun DisplaySettings(state: SettingsState, viewModel: SettingsViewModel, 
     ).forEach { (mode, name) ->
         ChoiceRow(stringResource(name), state.backgroundMode == mode, { viewModel.setBackgroundMode(mode) })
     }
+
+    // The big clock is made for a TV
+    if (isPhone()) return
 
     ScreensaverSettings()
 

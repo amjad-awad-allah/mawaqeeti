@@ -24,7 +24,8 @@ object LocaleUtils {
 
     /**
      * Applies the given language code ("en" or "ar") to the context.
-     * Also sets the correct layout direction (LTR for English, RTL for Arabic).
+     * Also sets the correct layout direction (LTR for English, RTL for Arabic), and picks the texts for
+     * phones (values-finger) or TVs by [DeviceUtils.isPhone] and not by what the touchscreen says.
      */
     fun applyLanguage(context: Context, languageCode: String): Context {
         val locale = Locale(languageCode)
@@ -33,6 +34,8 @@ object LocaleUtils {
         val config = Configuration(context.resources.configuration)
         config.setLocale(locale)
         config.setLayoutDirection(locale)
+        config.touchscreen =
+            if (DeviceUtils.isPhone(context)) Configuration.TOUCHSCREEN_FINGER else Configuration.TOUCHSCREEN_NOTOUCH
 
         return context.createConfigurationContext(config)
     }

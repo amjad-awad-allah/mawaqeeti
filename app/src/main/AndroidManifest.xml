@@ -50,8 +50,8 @@
         </intent>
     </queries>
 
-    <!-- Google Play offers the app to TVs only. A box that does not say it is a TV can still install the APK -->
-    <uses-feature android:name="android.software.leanback" android:required="true" />
+    <!-- For TVs, phones and tablets, so neither of the first two may be required -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <!-- The location permissions would otherwise hide the app from TVs without GPS -->
     <uses-feature android:name="android.hardware.location" android:required="false" />
@@ -71,7 +71,8 @@
             android:name=".ui.MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.Mawaqeeti">
+            android:theme="@style/Theme.Mawaqeeti"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

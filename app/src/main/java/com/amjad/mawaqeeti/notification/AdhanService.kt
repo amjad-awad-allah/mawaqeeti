@@ -34,6 +34,8 @@ class AdhanService : Service() {
     private var playing: PrayerAlert? = null
     private var focusRequest: AudioFocusRequestCompat? = null
     private var pausedForFocus = false
+    /** The alert whose notification asked the system to open the adhan screen. */
+    private var shownFullScreen: PrayerAlert? = null
     private val audioManager by lazy { getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     private val powerManager by lazy { getSystemService(Context.POWER_SERVICE) as PowerManager }
     private val handler = Handler(Looper.getMainLooper())
@@ -75,6 +77,7 @@ class AdhanService : Service() {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
             } else 0
         )
+        shownFullScreen = alert.takeIf { fullScreen }
     }
 
     private fun play(alert: PrayerAlert, tvWakesUp: Boolean) {
@@ -209,7 +212,19 @@ class AdhanService : Service() {
 
     /** Ends the service but leaves the notification for the user to see. */
     private fun finishPlayback() {
+        val alert = shownFullScreen.takeIf { player != null }
         releasePlayer()
+        if (alert == null) {
+            leaveForeground()
+            return
+        }
+        // Leaving the foreground shows the notification to the system once more, which would open the
+        // adhan screen a second time, now without sound. So it first gets one that does not open it
+        PrayerNotifications.post(this, alert, fullScreen = false, again = true)
+        handler.postDelayed(::leaveForeground, NOTIFICATION_SETTLE_MS)
+    }
+
+    private fun leaveForeground() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
         stopSelf()
     }
@@ -237,6 +252,7 @@ class AdhanService : Service() {
         private const val SCREEN_CHECKS = 20
         private const val SCREEN_SETTLE_MS = 2_000L
         private const val MAX_SECONDS_STOPPED = 60
+        private const val NOTIFICATION_SETTLE_MS = 1_000L
 
         /** From the start of a sound to its end, also while it is paused for something else. */
         @Volatile

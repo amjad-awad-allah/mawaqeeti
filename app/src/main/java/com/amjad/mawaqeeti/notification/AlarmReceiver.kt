@@ -3,6 +3,7 @@ package com.amjad.mawaqeeti.notification
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -10,6 +11,7 @@ import android.util.Log
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.data.model.AdhanSound
 import com.amjad.mawaqeeti.ui.adhan.AdhanActivity
+import com.amjad.mawaqeeti.util.DeviceUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -93,6 +95,10 @@ class AlarmReceiver : BroadcastReceiver() {
             isFriday = isFriday
         )
         val silent = (alert.isAdhan || alert.isIqama) && alert.sound == AdhanSound.SILENT
+        if (DeviceUtils.isPhone(context)) {
+            alertOnPhone(context, alert, silent)
+            return
+        }
         val tvIsOff = !isScreenOn(context)
         // The adhan turns the TV on. The iqama only shows on a TV that is already on
         val showScreen = alert.isAdhan || alert.isIqama && !tvIsOff
@@ -118,6 +124,27 @@ class AlarmReceiver : BroadcastReceiver() {
             context.startActivity(AdhanActivity.intent(context, prayerKey, alert.isIqama))
         }
         if (!tvIsOff && phase > 0) ReminderBanner.show(context, alert)
+    }
+
+    /**
+     * A phone is often in use or in a pocket, so nothing opens over other apps: the notification pops
+     * up, and the system opens the adhan screen only if the phone is locked. All alerts are heard with the
+     * screen off too, but never while the phone is on silent or vibrate, as in a mosque.
+     */
+    private suspend fun alertOnPhone(context: Context, alert: PrayerAlert, silent: Boolean) {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val mayRing = audio.ringerMode == AudioManager.RINGER_MODE_NORMAL
+        if (dataStore.adhanEnabled.first() && !silent && mayRing) {
+            try {
+                AdhanService.start(context, alert, fullScreen = alert.isAdhan)
+                return
+            } catch (e: Exception) {
+                Log.e("Mawaqeeti", "Could not start AdhanService: ${e.message}")
+                PrayerNotifications.post(context, alert, fullScreen = alert.isAdhan, withSound = alert.isAdhan)
+                return
+            }
+        }
+        PrayerNotifications.post(context, alert, fullScreen = alert.isAdhan)
     }
 
     private suspend fun iqamaWanted(prayerKey: String): Boolean =

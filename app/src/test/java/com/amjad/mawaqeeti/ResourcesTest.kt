@@ -46,6 +46,23 @@ class ResourcesTest {
         assertEquals(english.shape(), arabic.shape())
     }
 
+    /** Phones have a few texts of their own, in place of those that speak of a TV or a remote. */
+    @Test
+    fun everyTextForPhonesReplacesOneForTvs() {
+        val blanks = Regex("%\\d+\\$[sd]")
+        fun blanksOf(text: String?) = blanks.findAll(text.orEmpty()).map { it.value }.toSortedSet()
+        val english = texts("values-finger")
+        val arabic = texts("values-ar-finger")
+        assertTrue(english.size > 5)
+        assertEquals(english.keys, arabic.keys)
+        english.forEach { (name, text) -> assertEquals(name, blanksOf(texts("values")[name]), blanksOf(text)) }
+        arabic.forEach { (name, text) -> assertEquals(name, blanksOf(texts("values-ar")[name]), blanksOf(text)) }
+        // Base texts that these replace must exist, or a TV would have none
+        assertEquals(emptySet<String>(), english.keys - texts("values").keys)
+        val aboutTvs = (english + arabic).filterValues { "remote" in it || "This TV" in it || "التلفاز" in it.replace("أذان التلفاز", "") }
+        assertEquals(emptyMap<String, String>(), aboutTvs)
+    }
+
     @Test
     fun everyPictureAndSoundIsUsed() {
         val files = File(main, "res").listFiles()!!.filterNot { it.name.startsWith("values") }

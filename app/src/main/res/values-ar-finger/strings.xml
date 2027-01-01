@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- للهواتف والأجهزة اللوحية، بدل النصوص التي تذكر التلفاز أو جهاز التحكم -->
+<resources>
+    <string name="enable_adhan_sub">تشغيل الأذان عند الموعد. لا يصدر صوت والهاتف على الوضع الصامت أو الاهتزاز.</string>
+    <string name="permission_steps">1. اضغط زر «%1$s» في الأسفل.\n2. إذا ظهرت قائمة تطبيقات، فاختر منها «أذان التلفاز» (Adhan TV).\n3. فعّل خيار السماح.\n4. ارجع حتى تعود إلى هنا.</string>
+    <string name="permission_unsupported">هذا الجهاز لا يدعم: %1$s. قد لا تظهر بعض التنبيهات أو قد تتأخر.</string>
+    <string name="permission_full_screen_desc">اسمح بالإشعارات بملء الشاشة لتظهر شاشة الأذان والهاتف مقفل.</string>
+    <string name="notice_wrong_clock">تاريخ الجهاز غير صحيح، فلا تعتمد على المواقيت والأذان. اتصل بالإنترنت أو اضبط التاريخ.</string>
+    <string name="notice_time_zone">منطقة وقت الجهاز غير منطقة %1$s. إذا كانت ساعته خاطئة فسيكون الأذان كذلك. تحقق من المنطقة الزمنية في إعدادات الجهاز، أو غيّر المدينة.</string>
+    <string name="mode_still">خلفية ثابتة (توفّر البطارية)</string>
+    <string name="adhkar_hint">بطاقة على الشاشة الرئيسية، تتغير تلقائياً كل 45 ثانية وبدون صوت.</string>
+    <string name="choose_adhan_file_sub">ملف صوتي من هذا الجهاز</string>
+    <string name="policy_hint_consent">مرّر لقراءة النص كاملًا، ثم اختر في الأسفل.</string>
+    <string name="policy_hint_read">مرّر لقراءة النص كاملًا.</string>
+    <string name="policy_delete_text">امسح بيانات التطبيق من إعدادات هذا الجهاز، أو أزل التطبيق. يحذف ذلك كل ما حفظه التطبيق.</string>
+</resources>

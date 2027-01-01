@@ -1,9 +1,12 @@
 package com.amjad.mawaqeeti.notification
 
+import android.content.Context
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.data.repository.PrayerRepository
+import com.amjad.mawaqeeti.util.DeviceUtils
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -23,7 +26,8 @@ import javax.inject.Singleton
 class PrayerAlarmManager @Inject constructor(
     private val dataStore: DataStoreManager,
     private val repository: PrayerRepository,
-    private val scheduler: NotificationScheduler
+    private val scheduler: NotificationScheduler,
+    @ApplicationContext private val context: Context
 ) {
     private val mutex = Mutex()
 
@@ -31,10 +35,13 @@ class PrayerAlarmManager @Inject constructor(
     suspend fun rescheduleFromCache() = mutex.withLock {
         val now = LocalDateTime.now()
         val times = dataStore.storedTimes.first().on(now.toLocalDate()) ?: return@withLock
+        // A phone wakes for its alarms by itself, so it needs no guard
+        val isPhone = DeviceUtils.isPhone(context)
+        val plan = AlarmPlanner.plan(times.prayers, now, times.tomorrowFajr, dataStore.iqamaMinutes.first())
         scheduler.schedule(
-            AlarmPlanner.plan(times.prayers, now, times.tomorrowFajr, dataStore.iqamaMinutes.first()),
+            if (isPhone) plan.filterNot { it.minutesBefore == AlarmPlanner.GUARD } else plan,
             guardLanguage = dataStore.languageCode.first()
-                .takeIf { dataStore.notificationsEnabled.first() }
+                .takeIf { !isPhone && dataStore.notificationsEnabled.first() }
         )
     }
 

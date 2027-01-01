@@ -10,9 +10,11 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import com.amjad.mawaqeeti.data.local.DataStoreManager
 import com.amjad.mawaqeeti.notification.AdhanService
+import com.amjad.mawaqeeti.ui.home.PhoneAdhanScreen
 import com.amjad.mawaqeeti.ui.home.TvAdhanScreen
 import com.amjad.mawaqeeti.ui.home.TvIqamaScreen
 import com.amjad.mawaqeeti.ui.theme.ThemeMawaqeeti
+import com.amjad.mawaqeeti.util.DeviceUtils
 import com.amjad.mawaqeeti.util.Iqama
 import com.amjad.mawaqeeti.util.LocaleUtils
 import kotlinx.coroutines.delay
@@ -40,6 +42,7 @@ class AdhanActivity : ComponentActivity() {
         readIntent()
 
         val dataStore = DataStoreManager(this)
+        val isPhone = DeviceUtils.isPhone(this)
         setContent {
             val background by dataStore.lavaPerformanceMode.collectAsState(initial = "BATTERY_SAVER")
             val times by dataStore.storedTimes.collectAsState(initial = null)
@@ -57,7 +60,9 @@ class AdhanActivity : ComponentActivity() {
             ThemeMawaqeeti {
                 // A new alert restarts the auto-close timer
                 key(alertCount) {
-                    if (isIqama) {
+                    if (isPhone) {
+                        PhoneAdhanScreen(prayerKey, isIqama, background, iqama?.secondsLeft, onClose = ::close)
+                    } else if (isIqama) {
                         TvIqamaScreen(prayerKey, background, onClose = ::close)
                     } else {
                         TvAdhanScreen(prayerKey, background, iqama?.secondsLeft, onClose = ::close)

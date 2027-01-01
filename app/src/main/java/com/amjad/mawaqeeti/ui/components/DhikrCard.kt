@@ -29,31 +29,35 @@ import com.amjad.mawaqeeti.util.DhikrNow
 
 private val CardHeight = 156.dp
 
-/** Always equally high, so nothing around it moves when the text changes. The remote skips it. */
+/**
+ * Always equally high, so nothing around it moves when the text changes. The remote skips it.
+ *
+ * @param grows for narrow screens that scroll: high enough for the longest text.
+ */
 @Composable
-fun DhikrCard(now: DhikrNow, modifier: Modifier = Modifier) {
+fun DhikrCard(now: DhikrNow, modifier: Modifier = Modifier, grows: Boolean = false) {
     Crossfade(
         now,
         modifier
             .fillMaxWidth()
-            .height(CardHeight)
+            .then(if (grows) Modifier.heightIn(min = CardHeight) else Modifier.height(CardHeight))
             .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
             .border(1.dp, Accent.copy(alpha = 0.35f), RoundedCornerShape(20.dp)),
         animationSpec = tween(800),
         label = "dhikr"
-    ) { (kind, dhikr) -> DhikrText(kind, dhikr) }
+    ) { (kind, dhikr) -> DhikrText(kind, dhikr, grows) }
 }
 
 @Composable
-private fun DhikrText(kind: DhikrKind, dhikr: Dhikr) {
+private fun DhikrText(kind: DhikrKind, dhikr: Dhikr, grows: Boolean) {
     val isArabic = LocalConfiguration.current.locales[0].language == "ar"
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 4.dp),
+        (if (grows) Modifier.fillMaxWidth() else Modifier.fillMaxSize()).padding(horizontal = 18.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CardText(stringResource(kind.title), 15.dp, Accent, FontWeight.Bold)
         Column(
-            Modifier.weight(1f),
+            if (grows) Modifier.padding(vertical = 12.dp) else Modifier.weight(1f),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

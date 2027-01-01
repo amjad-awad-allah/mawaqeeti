@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.amjad.mawaqeeti.ui.theme.Accent
 import com.amjad.mawaqeeti.ui.theme.Night
+import com.amjad.mawaqeeti.util.DeviceUtils
 import java.util.WeakHashMap
 import kotlin.math.abs
 
@@ -243,6 +245,24 @@ fun LoadingDots(modifier: Modifier = Modifier, color: Color = LocalContentColor.
                     .background(color, CircleShape)
             )
         }
+    }
+}
+
+/** See [DeviceUtils.isPhone]. */
+@Composable
+fun isPhone(): Boolean {
+    val context = LocalContext.current
+    return remember(context) { DeviceUtils.isPhone(context) }
+}
+
+/** Buttons side by side. On a phone, those that do not fit go below. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ButtonRow(modifier: Modifier = Modifier, buttons: @Composable () -> Unit) {
+    if (isPhone()) {
+        FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)) { buttons() }
+    } else {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp)) { buttons() }
     }
 }
 

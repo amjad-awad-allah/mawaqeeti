@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
@@ -65,12 +66,14 @@ fun TvIqamaScreen(prayerName: String, backgroundMode: String, onClose: () -> Uni
  * the sound, so a longer recording of the user is heard to its end first.
  */
 @Composable
-private fun AlertScreen(
+internal fun AlertScreen(
     backgroundMode: String,
     speed: Float,
     alpha: Float,
     closeAfterMs: Long,
     onClose: () -> Unit,
+    closeSize: Int = 24,
+    padding: Dp = 48.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     LaunchedEffect(Unit) {
@@ -80,12 +83,12 @@ private fun AlertScreen(
     }
     AppBackground(backgroundMode, speed, alpha)
     Column(
-        modifier = Modifier.fillMaxSize().padding(48.dp),
+        modifier = Modifier.fillMaxSize().padding(padding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         content()
         Spacer(modifier = Modifier.height(40.dp))
-        TextAction(stringResource(R.string.close_alert), onClose, Modifier.initialFocus(), fontSize = 24)
+        TextAction(stringResource(R.string.close_alert), onClose, Modifier.initialFocus(), fontSize = closeSize)
     }
 }

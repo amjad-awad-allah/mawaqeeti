@@ -14,6 +14,7 @@ import com.amjad.mawaqeeti.R
 import com.amjad.mawaqeeti.data.model.AdhanSound
 import com.amjad.mawaqeeti.ui.MainActivity
 import com.amjad.mawaqeeti.ui.adhan.AdhanActivity
+import com.amjad.mawaqeeti.util.DeviceUtils
 import com.amjad.mawaqeeti.util.LocaleUtils
 
 /** What one alarm should show and play. */
@@ -70,8 +71,10 @@ object PrayerNotifications {
         "prayer_alerts_athan_full_v3", "prayer_alerts_default_v3"
     )
 
-    fun post(context: Context, alert: PrayerAlert, fullScreen: Boolean, withSound: Boolean = false) {
-        manager(context).notify(NOTIFICATION_ID, build(context, alert, fullScreen, withSound))
+    fun post(
+        context: Context, alert: PrayerAlert, fullScreen: Boolean, withSound: Boolean = false, again: Boolean = false
+    ) {
+        manager(context).notify(NOTIFICATION_ID, build(context, alert, fullScreen, withSound, again))
     }
 
     fun cancel(context: Context) = manager(context).cancel(NOTIFICATION_ID)
@@ -80,12 +83,14 @@ object PrayerNotifications {
      * @param fullScreen ask the system to open the adhan screen itself. Needed when the
      * app may not open it directly (no "display over other apps" permission).
      * @param withSound let the notification play the adhan. Only for the fallback case.
+     * @param again replaces one that is already showing, without popping up or vibrating again.
      */
     fun build(
         context: Context,
         alert: PrayerAlert,
         fullScreen: Boolean,
-        withSound: Boolean = false
+        withSound: Boolean = false,
+        again: Boolean = false
     ): Notification {
         val strings = LocaleUtils.applyLanguage(context, alert.langCode)
         createChannels(context, strings)
@@ -116,6 +121,7 @@ object PrayerNotifications {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(again)
             .setContentIntent(openIntent)
             // Dismissing the alert also stops the sound
             .setDeleteIntent(stopIntent)
@@ -170,6 +176,7 @@ object PrayerNotifications {
 
         listOf(alerts, fallback).forEach {
             it.description = strings.getString(R.string.channel_desc)
+            if (DeviceUtils.isPhone(context)) it.enableVibration(true)
             it.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             manager.createNotificationChannel(it)
         }
